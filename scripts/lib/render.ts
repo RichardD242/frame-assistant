@@ -126,18 +126,23 @@ export async function render(episode: Episode, workers: number, onProgress: (don
 export async function stills(episode: Episode, times: number[], workers: number): Promise<{files: string[]; warnings: string[]}> {
   return withSessions(episode, Math.min(workers, times.length), async sessions => {
     const frames = times.map(t => Math.max(0, Math.round(t * FPS)));
+    const files = frames.map(f => join(OUTPUT, 'still', episode.id, `${String(f).padStart(6, '0')}.png`));
+    await Promise.all(files.map(f => rm(f, {force: true})));
     await Promise.all(sessions.map(async ({page}, w) => {
       for (let i = w; i < frames.length; i += sessions.length) {
         await page.evaluate(f => window.frameAssistant!.still(f), frames[i]);
       }
-      // The last image is still being written when the page reports back.
-      await new Promise(done => setTimeout(done, 500));
     }));
+    // Images are still being written when the page reports back.
+    for (let i = 0; i < 100 && !files.every(f => existsSync(f)); i++) await new Promise(done => setTimeout(done, 200));
+    await new Promise(done => setTimeout(done, 300));
     const messages = (await Promise.all(sessions.map(s => s.page.evaluate(() => window.frameAssistant!.messages)))).flat();
     const errors = messages.filter(m => m.level === 'error');
     if (errors.length) throw new UserError(`Could not render stills:\n${[...new Set(errors.map(e => e.text))].join('\n')}`);
+    const missing = files.filter(f => !existsSync(f));
+    if (missing.length) throw new UserError(`These stills were not written:\n${missing.join('\n')}`);
     return {
-      files: frames.map(f => join(OUTPUT, 'still', episode.id, `${String(f).padStart(6, '0')}.png`)),
+      files,
       warnings: [...new Set(messages.map(m => m.text))],
     };
   });

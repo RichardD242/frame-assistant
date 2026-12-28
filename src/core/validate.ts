@@ -1,7 +1,7 @@
 import {DEFAULT_VOICE, Episode, TransitionType} from './types';
 
 export const TRANSITIONS: TransitionType[] = ['cut', 'fade', 'slideUp', 'slideLeft', 'iris', 'clouds'];
-export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet', 'whistle', 'whistleFar', 'crickets', 'boom', 'rattle'] as const;
+export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet', 'whistle', 'whistleFar', 'crickets', 'boom', 'rattle', 'heartbeat', 'knock', 'rumble'] as const;
 export type SynthSound = (typeof SYNTH_SOUNDS)[number];
 
 /** Lists everything wrong with an episode, not just the first problem. */

@@ -62,6 +62,15 @@ export const SYNTH: Record<SynthSound, () => Float32Array> = {
     return 0.09 * (chirp(0, 0.62, 4200) + 0.6 * chirp(0.3, 0.83, 4650)) * Math.min(1, t * 2, (7 - t) * 2);
   }),
   boom: () => generate(1.8, t => Math.sin(2 * Math.PI * (44 * t + 5 * (1 - Math.exp(-t * 9)))) * Math.exp(-t * 2.6) * Math.min(1, t * 120) * 0.85),
+  heartbeat: () => generate(3.6, t => {
+    const beat = (at: number, gain: number) => {
+      const local = (t % 1.2) - at;
+      return local < 0 ? 0 : gain * Math.sin(2 * Math.PI * (52 * local + 2 * (1 - Math.exp(-local * 30)))) * Math.exp(-local * 16) * Math.min(1, local * 200);
+    };
+    return 0.8 * (beat(0, 1) + beat(0.28, 0.7));
+  }),
+  knock: () => generate(0.2, t => (Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t * 45) + 0.5 * Math.sin(2 * Math.PI * 870 * t) * Math.exp(-t * 90)) * Math.min(1, t * 900) * 0.55),
+  rumble: () => noise(6, 53, t => 90 + 40 * Math.sin(t * 2.3), t => hump(t, 6) * 3.2),
   rattle: () => generate(0.8, t =>
     [0, 0.09, 0.15, 0.27, 0.34, 0.46, 0.52].reduce((sum, at, i) => {
       const local = t - at;

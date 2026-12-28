@@ -1,13 +1,20 @@
 # Frame Assistant
 
+## Watch the videos
+
+| [Why do airplanes leave white trails?](docs/why-planes-leave-trails.mp4) | [El Silbón, the Whistler](docs/el-silbon.mp4) |
+| :---: | :---: |
+| [<img src="docs/why-planes-leave-trails.jpg" width="240" alt="Watch: Why do airplanes leave white trails?">](docs/why-planes-leave-trails.mp4) | [<img src="docs/el-silbon.jpg" width="240" alt="Watch: El Silbón, the Whistler">](docs/el-silbon.mp4) |
+| 40 seconds | 60 seconds |
+
+## What it is
+
 Make original 2D animated explainers for TikTok, YouTube Shorts and Instagram
 Reels from code, on your own computer. You write a script and a few lines of
 staging; Frame Assistant supplies the characters, scenery, camera, captions,
 voice timing and a finished 1080×1920, 30 fps MP4.
 
 ![Frames from the sample episode](docs/frames.png)
-
-**Watch the sample:** [Why do airplanes leave white trails?](docs/why-planes-leave-trails.mp4)
 
 ## Quick start
 
@@ -107,7 +114,8 @@ You can also give one line its own recording with `audio: 'audio/line-1.wav'`;
 its length is measured for you. Paths are relative to the episode folder.
 
 `sounds` accepts your own licensed files or the built-in synthesised effects:
-`synth:pop`, `synth:whoosh`, `synth:sparkle`, `synth:wind` and `synth:jet`.
+`synth:pop`, `whoosh`, `sparkle`, `wind`, `jet`, `whistle`, `whistleFar`,
+`crickets`, `boom` and `rattle`, each written with the `synth:` prefix.
 
 ## How it is organised
 

@@ -156,9 +156,9 @@ const blind: Stage = function* (ctx) {
 const enemy2: Stage = function* (ctx) {
   const {clock, world, overlay, at, cue, duration} = ctx;
   const him = versus(ctx, MAGNUS, 'MAGNUS CARLSEN', '#3a4468', cue('magnus'), [['rating: yes', C.paper, cue('greatest')], ['alive: ✓', '#8fe0a8', cue('alive')]], cue('not') - 0.1);
-  const dark = createSignal(1);
+  const dark = createSignal(0.94);
   overlay.add([
-    <Node x={300} y={-540} rotation={3} scale={popIn(clock, cue('not') - 0.05)}><Label text={'alive: ✗'} size={52} color={C.coral} ink={C.white} /></Node>,
+    <Node x={300} y={-540} rotation={3} scale={popIn(clock, cue('not') - 0.05, cue('so'))}><Label text={'alive: ✗'} size={52} color={C.coral} ink={C.white} /></Node>,
     <Flat d={FULL} fill={BLACK} opacity={dark} />,
   ]);
   yield* all(

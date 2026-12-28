@@ -137,3 +137,23 @@ export const Icon = ({name, ...props}: NodeProps & {name: IconName}): Node => (
 const Stroke = ({d, color}: {d: string; color: string}): Node => (
   <Flat d={d} stroke={color} lineWidth={13} lineCap={'round'} lineJoin={'round'} />
 );
+
+export const MusicNote = ({color = C.mustard, ...props}: NodeProps & {color?: SignalValue<string>}): Node => {
+  const d = 'M20,-104V-6C20,16 -30,28 -36,4C-40,-14 -16,-26 4,-20V-108C24,-86 58,-82 50,-40C46,-60 34,-68 20,-70Z';
+  return <Node {...props}><Ink d={d} fill={color} /></Node>;
+};
+
+/** Arcs that spread from a sound towards `direction`. `level` is 0..1. */
+export const SoundWaves = ({time, level, reach = 420, count = 4, direction = -1, color = C.paper, ...props}: NodeProps & {time: () => number; level: SignalValue<number>; reach?: number; count?: number; direction?: 1 | -1; color?: string}): Node => (
+  <Node {...props}>
+    {Array.from({length: count}, (_, i) => {
+      const age = () => (time() * 0.9 + i / count) % 1;
+      const arc = () => {
+        const r = 40 + reach * age();
+        const [x, y] = [r * Math.cos(0.62) * direction, r * Math.sin(0.62)];
+        return `M${x.toFixed(1)},${(-y).toFixed(1)}A${r.toFixed(1)},${r.toFixed(1)} 0 0 ${direction > 0 ? 1 : 0} ${x.toFixed(1)},${y.toFixed(1)}`;
+      };
+      return <Flat d={arc} stroke={color} lineWidth={() => 7 + 11 * unwrap(level)} lineCap={'round'} opacity={() => Math.min(1, unwrap(level) * 1.4) * Math.sin(Math.PI * age())} />;
+    })}
+  </Node>
+);

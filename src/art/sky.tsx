@@ -10,6 +10,7 @@ export const SKIES = {
   day: ['#4fb0dc', '#9ad9ec', '#e4f6f3'],
   high: ['#143a72', '#2f77b4', '#8fd0ea'],
   night: ['#161f45', '#2b3a70', '#6c78b0'],
+  midnight: ['#0c1430', '#1b3a5e', '#4d8790'],
   sunset: ['#3b5a9a', '#f08a6b', '#ffd58a'],
 } satisfies Record<string, Stops>;
 
@@ -183,3 +184,13 @@ export const Contrail = ({
     </Node>
   );
 };
+
+/** A full moon with a soft halo. */
+export const Moon = ({radius = 90, color = '#fdf3cf', ...props}: NodeProps & {radius?: number; color?: string}): Node => (
+  <Node {...props}>
+    <Flat d={ellipse(0, 0, radius * 1.9)} fill={`${color}14`} />
+    <Flat d={ellipse(0, 0, radius * 1.4)} fill={`${color}22`} />
+    <Flat d={ellipse(0, 0, radius)} fill={color} />
+    <Flat d={ellipse(-radius * 0.35, -radius * 0.2, radius * 0.22) + ellipse(radius * 0.3, radius * 0.35, radius * 0.16) + ellipse(radius * 0.25, -radius * 0.45, radius * 0.11)} fill={'#d9c99a88'} />
+  </Node>
+);

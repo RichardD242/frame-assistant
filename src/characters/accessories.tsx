@@ -1,5 +1,6 @@
 import {Node} from '@motion-canvas/2d';
 import {ellipse, Flat, Ink, roundRect} from '../art/draw';
+import {StrawHat} from '../art/props';
 import {C} from '../art/theme';
 import type {AccessoryName, CharacterLook} from './looks';
 
@@ -62,6 +63,7 @@ export const ACCESSORIES: Record<AccessoryName, Accessory> = {
       </Node>
     ),
   },
+  strawHat: {slot: 'hat', draw: look => <StrawHat y={-166} band={look.accent} />},
   pilotCap: {
     slot: 'hat',
     draw: look => (

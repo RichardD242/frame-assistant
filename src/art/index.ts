@@ -6,3 +6,5 @@ export * from './buildings';
 export * from './vehicles';
 export * from './weather';
 export * from './diagram';
+export * from './animals';
+export * from './props';

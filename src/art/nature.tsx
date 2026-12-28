@@ -89,3 +89,32 @@ export const Flower = ({color = C.coral, ...props}: NodeProps & {color?: string}
     <Flat d={ellipse(0, -42, 6)} fill={C.mustard} />
   </Node>
 );
+
+/** Fan palm standing on y=0, about 520 tall at size 1. */
+export const Palm = ({size = 1, color = C.pine, trunk = '#6b5147', sway = 0, ...props}: NodeProps & {size?: number; color?: string; trunk?: string; sway?: number | (() => number)}): Node => (
+  <Node scale={size} {...props}>
+    <Flat d={'M-15,4C-10,-140 -12,-280 -7,-420H7C12,-280 10,-140 15,4Z'} fill={trunk} />
+    <Node y={-414} rotation={sway}>
+      {[-205, -180, -155, -130, -108, -90, -72, -50, -25, 0, 25].map(a => (
+        <Flat d={'M0,-5C50,-30 92,-22 138,6L104,2L112,18L78,6L74,20C48,10 24,8 0,5Z'} rotation={a} fill={color} />
+      ))}
+    </Node>
+  </Node>
+);
+
+/** Logs and flickering flames, standing on y=0. */
+export const Campfire = ({time, ...props}: NodeProps & {time: () => number}): Node => {
+  const flame = 'M0,0C-62,0 -66,-56 -36,-88C-32,-66 -22,-62 -16,-72C-26,-118 0,-150 14,-168C12,-126 60,-96 58,-46C56,-14 34,0 0,0Z';
+  const flicker = (i: number) => () => [1 + 0.07 * Math.sin(time() * 9 + i * 2), 1 + 0.12 * Math.sin(time() * 13 + i * 3) + 0.06 * Math.sin(time() * 21 + i)] as [number, number];
+  return (
+    <Node {...props}>
+      <Flat d={() => ellipse(0, -60, 250 + 12 * Math.sin(time() * 8))} fill={'#ffb14a1c'} />
+      <Flat d={() => ellipse(0, -60, 165 + 9 * Math.sin(time() * 11))} fill={'#ffb14a2e'} />
+      <Node y={-14} scale={flicker(0)}><Ink d={flame} fill={C.coral} /></Node>
+      <Node y={-14} scale={flicker(1)}><Flat d={flame} scale={0.68} fill={C.mustard} /></Node>
+      <Node y={-14} scale={flicker(2)}><Flat d={flame} scale={0.36} fill={'#fff1cf'} /></Node>
+      <Ink d={roundRect(-88, -14, 176, 28, 14)} rotation={9} fill={'#7b4a32'} />
+      <Ink d={roundRect(-88, -14, 176, 28, 14)} rotation={-9} fill={'#94603f'} />
+    </Node>
+  );
+};

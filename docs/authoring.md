@@ -118,11 +118,12 @@ that move the same arm at once.
 
 ### Artwork
 
-- **Sky:** `Sky` (`day high night sunset`), `Sun`, `Stars`, `Cloud`, `CloudField`, `Contrail`
-- **Land:** `Hills`, `Tree`, `Treeline`, `Bush`, `Flower`, `Tufts`, `House`, `Town`, `ControlTower`
+- **Sky:** `Sky` (`day high night midnight sunset`), `Sun`, `Moon`, `Stars`, `Cloud`, `CloudField`, `Contrail`
+- **Land:** `Hills`, `Tree`, `Treeline`, `Palm`, `Campfire`, `Bush`, `Flower`, `Tufts`, `House`, `Town`, `ControlTower`
 - **Vehicles:** `Airliner`, `JetEngine`, `Car`
+- **Animals and props:** `Dog`, `StrawHat`, `Bone`, `Chili`, `Whip`
 - **Weather:** `Snow`, `Rain`, `WindLines`, `Puff`
-- **Diagrams:** `Title`, `Label`, `Arrow` with `drawArrow`, `Lens`, `Thermometer`, `Icon`, `Drift`, `Water`, `Soot`, `IceCrystal`
+- **Diagrams:** `Title`, `Label`, `Arrow` with `drawArrow`, `Lens`, `Thermometer`, `Icon`, `SoundWaves`, `MusicNote`, `Drift`, `Water`, `Soot`, `IceCrystal`
 
 To draw something new, use `<Ink d="…svg path…" fill={C.coral} />` for outlined
 subjects and `<Flat …/>` for shading and backgrounds. Only subjects get outlines;

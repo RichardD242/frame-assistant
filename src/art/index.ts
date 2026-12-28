@@ -8,3 +8,5 @@ export * from './weather';
 export * from './diagram';
 export * from './animals';
 export * from './props';
+export * from './whistler';
+export * from './chess';

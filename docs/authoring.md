@@ -118,12 +118,14 @@ that move the same arm at once.
 
 ### Artwork
 
-- **Sky:** `Sky` (`day high night midnight sunset`), `Sun`, `Moon`, `Stars`, `Cloud`, `CloudField`, `Contrail`
+- **Sky:** `Sky` (`day high night midnight blood sunset`), `Sun`, `Moon`, `Stars`, `Cloud`, `CloudField`, `Contrail`
 - **Land:** `Hills`, `Tree`, `Treeline`, `Palm`, `Campfire`, `Bush`, `Flower`, `Tufts`, `House`, `Town`, `ControlTower`
 - **Vehicles:** `Airliner`, `JetEngine`, `Car`
 - **Animals and props:** `Dog`, `StrawHat`, `Bone`, `Chili`, `Whip`
+- **Chess:** `ChessBoard` plays a list of timed moves; `ChessPiece`
+- **El Silbón:** `Whistler`, `WhistlerInGloom`; `tint` turns him into a shadow
 - **Weather:** `Snow`, `Rain`, `WindLines`, `Puff`
-- **Diagrams:** `Title`, `Label`, `Arrow` with `drawArrow`, `Lens`, `Thermometer`, `Icon`, `SoundWaves`, `MusicNote`, `Drift`, `Water`, `Soot`, `IceCrystal`
+- **Diagrams:** `Title`, `Label`, `Arrow` with `drawArrow`, `Lens`, `Thermometer`, `Icon`, `SoundWaves`, `MusicNote`, `Vignette`, `Drift`, `Water`, `Soot`, `IceCrystal`
 
 To draw something new, use `<Ink d="…svg path…" fill={C.coral} />` for outlined
 subjects and `<Flat …/>` for shading and backgrounds. Only subjects get outlines;

@@ -1,0 +1,39 @@
+{
+  "name": "frame-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local, code-driven toolkit for making original 2D animated educational shorts, built on Motion Canvas.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^6.0.1",
+    "@motion-canvas/2d": "^3.17.2",
+    "@motion-canvas/core": "^3.17.2"
+  },
+  "devDependencies": {
+    "@motion-canvas/ffmpeg": "^3.17.2",
+    "@motion-canvas/ui": "^3.17.2",
+    "@motion-canvas/vite-plugin": "^3.17.2",
+    "@types/node": "^22.20.8",
+    "puppeteer-core": "^24.43.1",
+    "tsx": "^4.23.16",
+    "typescript": "~5.6",
+    "vite": "^5.4.21",
+    "vitest": "^3.2.7"
+  },
+  "scripts": {
+    "new": "tsx scripts/cli.ts new",
+    "dev": "tsx scripts/cli.ts dev",
+    "check": "tsx scripts/cli.ts check",
+    "narrate": "tsx scripts/cli.ts narrate",
+    "still": "tsx scripts/cli.ts still",
+    "render": "tsx scripts/cli.ts render",
+    "verify": "tsx scripts/cli.ts verify",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "build": "tsc --noEmit && vite build"
+  }
+}

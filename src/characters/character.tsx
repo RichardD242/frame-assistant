@@ -398,7 +398,7 @@ export class Character {
     const {skin, skinShade, hair, accessories} = look;
     const turn = this.turn;
     const skull = 'M-94,-112C-94,-182 -52,-214 0,-214C52,-214 94,-182 94,-112C94,-42 54,0 0,0C-54,0 -94,-42 -94,-112Z';
-    const hatted = accessories.some(a => ACCESSORIES[a].slot === 'hat');
+    const hatted = accessories.some(a => a !== 'headset' && ACCESSORIES[a].slot === 'hat');
     const slot = (name: 'face' | 'hat') =>
       accessories.filter(a => ACCESSORIES[a].slot === name).map(a => ACCESSORIES[a].draw(look, turn, () => 0));
     return (

@@ -103,7 +103,7 @@ npm run render -- <id>
 
 Two more settings go beside `voice`: `speed` (0.7 to 1.3, normally 1) and
 `pause` (seconds between lines, normally 0.3). A line can have its own `pause`
-too. Generated speech is kept, so only scenes you change are spoken again.
+and `speed` too. Generated speech is kept, so only scenes you change are spoken again.
 
 If the model cannot run, the command stops and says why. It never switches to
 another voice or an online service.
@@ -115,7 +115,8 @@ its length is measured for you. Paths are relative to the episode folder.
 
 `sounds` accepts your own licensed files or the built-in synthesised effects:
 `synth:pop`, `whoosh`, `sparkle`, `wind`, `jet`, `whistle`, `whistleFar`,
-`crickets`, `boom`, `rattle`, `heartbeat`, `knock` and `rumble`, each written with the `synth:` prefix.
+`crickets`, `boom`, `rattle`, `heartbeat`, `knock`, `rumble`,
+`riser`, `sting`, `buzzer`, `slide`, `tick`, `punch`, `ding`, `fail` and `crash`, each written with the `synth:` prefix.
 
 ## How it is organised
 

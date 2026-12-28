@@ -19,6 +19,13 @@ function noise(seconds: number, seed: number, cutoff: (t: number) => number, lev
 
 const hump = (t: number, length: number) => Math.sin(Math.PI * Math.min(1, t / length)) ** 2;
 
+/** A buzzy low chord that swells and stops after `length` seconds. */
+function brass(notes: number[], t: number, length: number): number {
+  if (t < 0 || t > length) return 0;
+  const level = Math.min(1, t * 40, (length - t) * 14) * (0.6 + 0.4 * Math.exp(-t * 3));
+  return level * notes.reduce((sum, f) => sum + [1, 2, 3, 4, 5, 6].reduce((s, h) => s + (0.13 / h) * Math.sin(2 * Math.PI * f * h * t), 0), 0);
+}
+
 /** Seconds between the notes of the whistle. */
 const NOTE = 0.22;
 const SCALE = [1046.5, 1174.7, 1318.5, 1396.9, 1568, 1760, 1975.5];
@@ -71,6 +78,41 @@ export const SYNTH: Record<SynthSound, () => Float32Array> = {
   }),
   knock: () => generate(0.2, t => (Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t * 45) + 0.5 * Math.sin(2 * Math.PI * 870 * t) * Math.exp(-t * 90)) * Math.min(1, t * 900) * 0.55),
   rumble: () => noise(6, 53, t => 90 + 40 * Math.sin(t * 2.3), t => hump(t, 6) * 3.2),
+  riser: () => {
+    let phase = 0;
+    const air = noise(1.8, 61, t => 300 + 3500 * (t / 1.8) ** 2, t => (t / 1.8) ** 2 * 0.9);
+    return generate(1.8, (t, i) => {
+      phase += (2 * Math.PI * (160 + 900 * (t / 1.8) ** 2)) / RATE;
+      return (air[i] + 0.22 * Math.sin(phase) * (t / 1.8) ** 2) * Math.min(1, (1.8 - t) * 60);
+    });
+  },
+  sting: () => generate(1.9, t => brass([110, 130.8, 155.6], t, 0.22) + brass([103.8, 123.5, 146.8], t - 0.3, 1.5)),
+  buzzer: () => generate(0.7, t => 0.22 * (Math.tanh(4 * Math.sin(2 * Math.PI * 118 * t)) + Math.tanh(4 * Math.sin(2 * Math.PI * 125 * t))) * Math.min(1, t * 200, (0.7 - t) * 60)),
+  slide: () => {
+    let phase = 0;
+    return generate(0.9, t => {
+      phase += (2 * Math.PI * (1500 - 1150 * (t / 0.9) ** 1.4) * (1 + 0.012 * Math.sin(t * 50))) / RATE;
+      return 0.35 * Math.sin(phase) * Math.min(1, t * 40, (0.9 - t) * 12);
+    });
+  },
+  tick: () => generate(0.08, t => 0.5 * Math.sin(2 * Math.PI * 2100 * t) * Math.exp(-t * 130) * Math.min(1, t * 3000)),
+  punch: () => {
+    const slap = noise(0.35, 71, () => 2400, t => 2.2 * Math.exp(-t * 28));
+    return generate(0.35, (t, i) => Math.max(-0.95, Math.min(0.95, slap[i] + 0.8 * Math.sin(2 * Math.PI * (60 * t + 4 * (1 - Math.exp(-t * 40)))) * Math.exp(-t * 14))) * Math.min(1, t * 900, (0.35 - t) * 60));
+  },
+  ding: () => generate(1.4, t => [[1318.5, 0.26], [2637, 0.12], [3955, 0.05]].reduce((sum, [f, a], i) => sum + a * Math.sin(2 * Math.PI * f * t) * Math.exp(-t * (3.2 + 2 * i)), 0) * Math.min(1, t * 900)),
+  fail: () => generate(2.4, t => [311.1, 293.7, 277.2, 261.6].reduce((sum, f, i) => {
+    const local = t - i * 0.38;
+    const wah = i === 3 ? 1 + 0.02 * Math.sin(local * 34) : 1;
+    return sum + brass([f * 0.5 * wah], local, i === 3 ? 1.1 : 0.32) * 1.5;
+  }, 0)),
+  crash: () => {
+    const burst = noise(1.2, 83, () => 9000, t => 0.9 * Math.exp(-t * 9));
+    return generate(1.2, (t, i) => Math.max(-0.95, Math.min(0.95, burst[i] + Array.from({length: 9}, (_, k) => {
+      const local = t - 0.3 * hash(k, 4);
+      return local < 0 ? 0 : 0.09 * Math.sin(2 * Math.PI * (2200 + 3800 * hash(k, 6)) * local) * Math.exp(-local * 13);
+    }).reduce((a, b) => a + b, 0))) * Math.min(1, t * 900, (1.2 - t) * 20));
+  },
   rattle: () => generate(0.8, t =>
     [0, 0.09, 0.15, 0.27, 0.34, 0.46, 0.52].reduce((sum, at, i) => {
       const local = t - at;

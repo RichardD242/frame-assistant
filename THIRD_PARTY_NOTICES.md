@@ -11,15 +11,29 @@ into this repository. Each keeps its own license, found in its folder under
 | `@fontsource/baloo-2` | Typeface | SIL OFL 1.1, © 2019 The Baloo 2 Project Authors |
 | `vite`, `vitest`, `tsx` | Dev server, tests, scripts | MIT |
 | `typescript`, `puppeteer-core` | Type checking, driving the local browser | Apache-2.0 |
+| `kokoro-js` 1.2.1, with its voice files | Running the voice model | Apache-2.0 |
+| `@huggingface/transformers` 3.8.1, `phonemizer` 1.2.1 (via `kokoro-js`) | Model loading, pronunciation | Apache-2.0 |
+| `onnxruntime-node` 1.21.0 (via `transformers`) | Running the model on the processor | MIT |
+| `sharp` 0.34.5 (via `transformers`; not used here) | Images | Apache-2.0; its Windows binary also contains LGPL-3.0-or-later parts |
 | `fluent-ffmpeg` (via the exporter) | FFmpeg wrapper | MIT |
 | `@ffmpeg-installer/*`, `@ffprobe-installer/*` (via the exporter) | FFmpeg binaries | LGPL-2.1 wrappers; the Windows binaries are GPL-3.0 |
 
 The FFmpeg binaries run as separate programs. If you redistribute
 `node_modules`, or bundle the binaries in an installer, the GPL applies to them.
 
-The narration in the sample video was spoken by a voice included with Windows.
-Microsoft's terms cover those voices, so check them before using one in
-commercial work, or record your own voice.
+`phonemizer` is labelled Apache-2.0, but it contains a compiled copy of
+[eSpeak NG](https://github.com/espeak-ng/espeak-ng), which is GPL-3.0-or-later.
+The same caution applies if you redistribute it. It does not affect the videos
+you make.
+
+## Voice model
+
+`npm run voice:setup` downloads
+[Kokoro 82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, in the
+[ONNX version with word timings](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped)
+published by onnx-community. Both are Apache-2.0. The model is pinned to one
+revision, checked against its published checksum, and not copied into this
+repository. The sample video uses its `af_heart` voice.
 
 ## Motion Canvas license
 

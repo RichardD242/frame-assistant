@@ -8,7 +8,8 @@ export default defineEpisode({
   id: 'template-episode',
   title: 'Template episode',
   // {source: 'none'} is captions only; {source: 'file', file: 'audio/voice.mp3'} is your own recording.
-  narration: {source: 'tts'},
+  // Try other voices with: npm run voices
+  narration: {source: 'kokoro', voice: 'af_heart'},
   sounds: [{file: 'synth:pop', scene: 'idea', at: 'arrow', gain: 0.4}],
   scenes: [
     {

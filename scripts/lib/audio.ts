@@ -27,7 +27,7 @@ export async function decode(file: string): Promise<Float32Array> {
   }
 }
 
-export function toWav(samples: Float32Array): Buffer {
+export function toWav(samples: Float32Array, rate = RATE): Buffer {
   const data = Buffer.alloc(44 + samples.length * 2);
   data.write('RIFF', 0);
   data.writeUInt32LE(36 + samples.length * 2, 4);
@@ -35,8 +35,8 @@ export function toWav(samples: Float32Array): Buffer {
   data.writeUInt32LE(16, 16);
   data.writeUInt16LE(1, 20);
   data.writeUInt16LE(1, 22);
-  data.writeUInt32LE(RATE, 24);
-  data.writeUInt32LE(RATE * 2, 28);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
   data.writeUInt16LE(2, 32);
   data.writeUInt16LE(16, 34);
   data.write('data', 36);
@@ -53,15 +53,93 @@ export function mixInto(target: Float32Array, clip: Float32Array, at: number, ga
   for (let i = Math.max(0, -start); i < clip.length && start + i < target.length; i++) target[start + i] += clip[i] * gain;
 }
 
-/** Removes silence from both ends. `lead` is how many seconds came off the start. */
+const FADE = Math.round(RATE * 0.008);
+
+/** Copies part of a recording, fading the first and last few milliseconds so cuts do not click. */
+function cut(samples: Float32Array, from: number, to: number): Float32Array {
+  const clip = samples.slice(Math.max(0, from), Math.min(samples.length, to));
+  const fade = Math.min(FADE, clip.length / 2);
+  for (let i = 0; i < fade; i++) {
+    clip[i] *= i / fade;
+    clip[clip.length - 1 - i] *= i / fade;
+  }
+  return clip;
+}
+
+/**
+ * Removes silence from both ends, keeping a little room for soft consonants
+ * and breaths. `lead` is how many seconds came off the start.
+ */
 export function trim(samples: Float32Array): {samples: Float32Array; lead: number} {
-  const threshold = peak(samples) * 0.02;
-  const margin = RATE * 0.03;
+  const threshold = peak(samples) * 0.015;
   const first = samples.findIndex(s => Math.abs(s) > threshold);
   if (first < 0) return {samples, lead: 0};
   const last = samples.findLastIndex(s => Math.abs(s) > threshold);
-  const from = Math.max(0, Math.floor(first - margin));
-  return {samples: samples.slice(from, last + margin), lead: from / RATE};
+  const from = Math.max(0, Math.floor(first - RATE * 0.04));
+  return {samples: cut(samples, from, Math.ceil(last + RATE * 0.09)), lead: from / RATE};
+}
+
+/** The middle of the quietest 30ms between two times: the safest place to cut. */
+export function quietest(samples: Float32Array, from: number, to: number): number {
+  const window = Math.round(RATE * 0.03);
+  const step = Math.round(RATE * 0.005);
+  let best = {level: Infinity, at: (from + to) / 2};
+  for (let i = Math.max(0, Math.round(from * RATE)); i + window <= Math.min(samples.length, to * RATE); i += step) {
+    let level = 0;
+    for (let j = i; j < i + window; j++) level += samples[j] * samples[j];
+    if (level < best.level) best = {level, at: (i + window / 2) / RATE};
+  }
+  return best.at;
+}
+
+export const slice = (samples: Float32Array, from: number, to: number) => cut(samples, Math.round(from * RATE), Math.round(to * RATE));
+
+/** RMS level of the parts that are not silent. */
+export function speechLevel(samples: Float32Array): number {
+  const threshold = peak(samples) * 0.05;
+  let sum = 0;
+  let count = 0;
+  for (const s of samples) if (Math.abs(s) > threshold) { sum += s * s; count++; }
+  return count ? Math.sqrt(sum / count) : 0;
+}
+
+/**
+ * Turns down only the moments that exceed the ceiling. The gain moves smoothly
+ * over 25ms either side of a peak, so it is not heard as distortion, and
+ * everything below the ceiling is left exactly as it was.
+ */
+export function limitPeaks(samples: Float32Array, ceiling: number): void {
+  const reach = Math.round(RATE * 0.025);
+  const n = samples.length;
+  const needed = Float32Array.from(samples, s => Math.min(1, ceiling / Math.max(ceiling, Math.abs(s))));
+  // Lowest gain needed within reach of each sample, using a sliding window.
+  const lowest = new Float32Array(n).fill(1);
+  const queue: number[] = [];
+  let head = 0;
+  for (let i = 0; i < n + reach; i++) {
+    if (i < n) {
+      while (queue.length > head && needed[queue.at(-1)!] >= needed[i]) queue.pop();
+      queue.push(i);
+    }
+    const centre = i - reach;
+    if (centre < 0) continue;
+    while (queue[head] < centre - reach) head++;
+    lowest[centre] = needed[queue[head]];
+  }
+  // Averaging over the same reach smooths the gain without letting a peak through.
+  let sum = 0;
+  for (let i = -reach; i <= reach; i++) sum += lowest[Math.min(n - 1, Math.max(0, i))];
+  for (let i = 0; i < n; i++) {
+    samples[i] *= sum / (2 * reach + 1);
+    sum += lowest[Math.min(n - 1, i + reach + 1)] - lowest[Math.max(0, i - reach)];
+  }
+}
+
+/** Integrated loudness (LUFS) and true peak (dB) of a file, by the EBU R128 method. */
+export async function measureLevels(file: string): Promise<{lufs: number; peak: number}> {
+  const {stderr} = await run(ffmpegInstaller.path, ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', 'loudnorm=print_format=json', '-f', 'null', '-']);
+  const report = JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1));
+  return {lufs: Number(report.input_i), peak: Number(report.input_tp)};
 }
 
 /** Loudness per video frame, scaled so normal speech spans 0..1. */

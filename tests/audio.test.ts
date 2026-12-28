@@ -1,7 +1,7 @@
 import {expect, it} from 'vitest';
-import {loudness, mixInto, RATE, toWav, trim} from '../scripts/lib/audio';
+import {limitPeaks, loudness, mixInto, quietest, RATE, speechLevel, toWav, trim} from '../scripts/lib/audio';
 import {SYNTH} from '../scripts/lib/synth';
-import {wordStarts} from '../scripts/lib/tts';
+import {matchLevels} from '../scripts/lib/narrate';
 
 const tone = (seconds: number) => Float32Array.from({length: seconds * RATE}, (_, i) => 0.5 * Math.sin(i / 20));
 
@@ -9,8 +9,8 @@ it('trims silence and reports how much came off the front', () => {
   const padded = new Float32Array(RATE * 3);
   padded.set(tone(1), RATE);
   const {samples, lead} = trim(padded);
-  expect(lead).toBeCloseTo(0.97, 2);
-  expect(samples.length / RATE).toBeCloseTo(1.06, 1);
+  expect(lead).toBeCloseTo(0.96, 2);
+  expect(samples.length / RATE).toBeCloseTo(1.13, 1);
   expect(trim(new Float32Array(10)).lead).toBe(0);
 });
 
@@ -47,9 +47,35 @@ it('synthesised effects are repeatable and never clip', () => {
   }
 });
 
-it('maps speech marks to words, leaving gaps as null', () => {
-  const words = wordStarts('It is cold', '0:0,6:2205');
-  expect(words[0]).toBe(0);
-  expect(words[1]).toBeNull();
-  expect(words[2]).toBeCloseTo(1.6);
+it('fades the ends of a clip so cuts do not click', () => {
+  const {samples} = trim(tone(1));
+  expect(samples[0]).toBeCloseTo(0);
+  expect(samples.at(-1)).toBeCloseTo(0);
+});
+
+it('finds the quiet gap between two sounds', () => {
+  const signal = tone(1);
+  signal.fill(0, 0.5 * RATE, 0.6 * RATE);
+  const at = quietest(signal, 0.2, 0.9);
+  expect(at).toBeGreaterThan(0.5);
+  expect(at).toBeLessThan(0.6);
+});
+
+it('limits peaks and leaves everything else untouched', () => {
+  const signal = tone(1);
+  const original = signal.slice();
+  for (let i = 0; i < 60; i++) signal[RATE / 2 + i] *= 1.8;
+  limitPeaks(signal, 0.6);
+  expect(signal.every(s => Math.abs(s) <= 0.6001)).toBe(true);
+  expect(signal.subarray(0, RATE * 0.4)).toEqual(original.subarray(0, RATE * 0.4));
+  expect(signal.subarray(RATE * 0.6)).toEqual(original.subarray(RATE * 0.6));
+});
+
+it('evens out levels gently', () => {
+  const clips = [1, 0.8, 0.1].map(gain => tone(0.2).map(s => s * gain));
+  const before = clips.map(speechLevel);
+  matchLevels(clips);
+  expect(speechLevel(clips[0])).toBeCloseTo(before[1], 2);
+  // Far-off clips move by 3dB at most, rather than being pumped up.
+  expect(speechLevel(clips[2]) / before[2]).toBeCloseTo(1.41, 2);
 });

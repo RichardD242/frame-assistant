@@ -1,44 +1,74 @@
-import {mkdir, writeFile} from 'node:fs/promises';
+import {mkdir, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {
-  AudioTrack, buildTimeline, Episode, findCue, FPS, LineAudio, plainText, scriptHash, SynthSound,
+  AudioTrack, buildTimeline, DEFAULT_VOICE, Episode, findCue, FPS, LineAudio, plainText, scriptHash, SynthSound,
 } from '../../src/core';
-import {decode, loudness, mixInto, peak, RATE, toWav, trim} from './audio';
+import {decode, limitPeaks, loudness, measureLevels, mixInto, peak, quietest, RATE, slice, speechLevel, toWav, trim} from './audio';
 import {episodeDir, mixPath, trackPath} from './episodes';
+import {speak, unload} from './kokoro';
 import {SYNTH} from './synth';
-import {speak} from './tts';
+
+/** Usual loudness for speech online, and headroom so that AAC cannot clip. */
+const TARGET_LUFS = -16;
+const PEAK_DB = -1.8;
+/** Most that a brief peak may be turned down to reach the target. */
+const MAX_LIMITING = 5;
+/** Longer passages make Kokoro rush, so scenes beyond this are split between lines. */
+const MAX_PASSAGE = 380;
+
+interface Spoken {
+  key: string;
+  text: string;
+}
+
+export interface Narration {
+  duration: number;
+  voiced: number;
+  /** Lines whose word times are partly shared rather than individually measured. */
+  approximate: string[];
+}
 
 /**
  * Builds `audio/mix.wav`, exactly as long as the video, and `audio/track.json`
  * with the measured timings and mouth movement.
  */
-export async function narrate(episode: Episode): Promise<{track: AudioTrack; duration: number; voiced: number}> {
+export async function narrate(episode: Episode): Promise<Narration> {
   const dir = episodeDir(episode.id);
   const cache = join(dir, 'audio', 'cache');
   await mkdir(cache, {recursive: true});
   const narration = episode.narration ?? {source: 'none'};
-  const all = episode.scenes.flatMap(s => (s.lines ?? []).map((line, i) => ({key: `${s.id}.${i}`, line})));
 
   const lines: Record<string, LineAudio> = {};
   const clips = new Map<string, Float32Array>();
-  for (const {key, line} of all.filter(l => l.line.audio)) {
-    const clip = trim(await decode(join(dir, line.audio!))).samples;
-    clips.set(key, clip);
-    lines[key] = {duration: clip.length / RATE};
-  }
-  if (narration.source === 'tts') {
-    const spoken = all.filter(l => !l.line.audio);
-    const results = await speak(spoken.map(l => l.line.say ?? plainText(l.line.text)), cache, narration.voice, narration.rate);
-    for (const [i, {key}] of spoken.entries()) {
-      const {samples, lead} = trim(await decode(results[i].wav));
-      clips.set(key, samples);
-      const duration = samples.length / RATE;
-      const words = results[i].words.map(w => (w === null ? null : round(Math.max(0, w - lead))));
-      // Marks that are missing or run past the clip are worse than estimates.
-      const usable = words.every(w => w !== null && w < duration);
-      lines[key] = {duration: round(duration), ...(usable && {words: words as number[]})};
+  const approximate: string[] = [];
+
+  for (const scene of episode.scenes) {
+    const passages: Spoken[][] = [[]];
+    for (const [i, line] of (scene.lines ?? []).entries()) {
+      const key = `${scene.id}.${i}`;
+      if (line.audio) {
+        const clip = trim(await decode(join(dir, line.audio))).samples;
+        clips.set(key, clip);
+        lines[key] = {duration: round(clip.length / RATE)};
+        passages.push([]);
+      } else if (narration.source === 'kokoro') {
+        const text = (line.say ?? plainText(line.text)).trim();
+        const length = passages.at(-1)!.reduce((n, l) => n + l.text.length + 1, 0);
+        if (length + text.length > MAX_PASSAGE) passages.push([]);
+        passages.at(-1)!.push({key, text});
+      }
+    }
+    if (narration.source !== 'kokoro') continue;
+    for (const passage of passages.filter(p => p.length)) {
+      for (const line of await speakPassage(passage, narration.voice ?? DEFAULT_VOICE, narration.speed ?? 1, cache)) {
+        clips.set(line.key, line.samples);
+        lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round)};
+        if (!line.exact) approximate.push(line.key);
+      }
     }
   }
+  await unload();
+  matchLevels([...clips.values()]);
 
   const track: AudioTrack = {scriptHash: scriptHash(episode), lines, envelope: []};
   const timeline = buildTimeline(episode, track);
@@ -52,9 +82,10 @@ export async function narrate(episode: Episode): Promise<{track: AudioTrack; dur
       if (clip) mixInto(voice, clip, scene.start + line.start);
     }
   }
-  const voicePeak = peak(voice);
-  if (voicePeak > 0) voice.forEach((s, i) => { voice[i] = (s / voicePeak) * 0.85; });
-  if (voicePeak > 0) track.envelope = loudness(voice, FPS);
+  if (peak(voice) > 0) {
+    await normalise(voice, join(cache, 'voice.wav'));
+    track.envelope = loudness(voice, FPS);
+  }
 
   const mix = voice.slice();
   for (const sound of episode.sounds ?? []) {
@@ -63,12 +94,61 @@ export async function narrate(episode: Episode): Promise<{track: AudioTrack; dur
     const clip = sound.file.startsWith('synth:') ? SYNTH[sound.file.slice(6) as SynthSound]() : await decode(join(dir, sound.file));
     mixInto(mix, clip, scene.start + at, sound.gain ?? 1);
   }
+  const ceiling = 10 ** (PEAK_DB / 20);
   const mixPeak = peak(mix);
-  if (mixPeak > 0.95) mix.forEach((s, i) => { mix[i] = (s / mixPeak) * 0.95; });
+  if (mixPeak > ceiling) scale(mix, ceiling / mixPeak);
 
   await writeFile(mixPath(episode.id), toWav(mix));
   await writeFile(trackPath(episode.id), `${JSON.stringify(track)}\n`);
-  return {track, duration: timeline.duration, voiced: clips.size};
+  return {duration: timeline.duration, voiced: clips.size, approximate};
+}
+
+/**
+ * Speaks consecutive lines as one paragraph, so the intonation carries across
+ * them, then separates the lines at the quietest moment between them.
+ */
+export async function speakPassage(passage: Spoken[], voice: string, speed: number, cache: string) {
+  const speech = await speak(passage.map(l => l.text).join(' '), voice, speed, cache);
+  let first = 0;
+  let from = 0;
+  return passage.map((line, i) => {
+    const count = line.text.split(/\s+/).length;
+    const words = speech.words.slice(first, first + count);
+    first += count;
+    const next = speech.words[first];
+    const to = i === passage.length - 1 ? speech.samples.length / RATE : quietest(speech.samples, words.at(-1)!.end - 0.02, next.start + 0.02);
+    const {samples, lead} = trim(slice(speech.samples, from, to));
+    const offset = from + lead;
+    from = to;
+    return {key: line.key, samples, exact: speech.exact, words: words.map(w => Math.max(0, w.start - offset))};
+  });
+}
+
+/** Evens out small level differences between passages; at most 3dB either way. */
+export function matchLevels(clips: Float32Array[]): void {
+  const levels = clips.map(speechLevel);
+  const middle = [...levels].sort((a, b) => a - b)[Math.floor(levels.length / 2)];
+  clips.forEach((clip, i) => {
+    if (levels[i] > 0) scale(clip, Math.min(1.41, Math.max(0.71, middle / levels[i])));
+  });
+}
+
+/**
+ * One gain for the whole narration, so its dynamics stay as they were spoken.
+ * Only brief peaks are limited; a very peaky voice is left a little quieter
+ * rather than squashed.
+ */
+export async function normalise(samples: Float32Array, scratch: string, target = TARGET_LUFS): Promise<void> {
+  await writeFile(scratch, toWav(samples));
+  const levels = await measureLevels(scratch);
+  await rm(scratch, {force: true});
+  if (!Number.isFinite(levels.lufs)) return;
+  scale(samples, 10 ** (Math.min(target - levels.lufs, PEAK_DB - levels.peak + MAX_LIMITING) / 20));
+  limitPeaks(samples, 10 ** (PEAK_DB / 20));
+}
+
+function scale(samples: Float32Array, gain: number): void {
+  for (let i = 0; i < samples.length; i++) samples[i] *= gain;
 }
 
 const round = (v: number) => Number(v.toFixed(3));

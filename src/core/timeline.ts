@@ -4,7 +4,8 @@ import {
 } from './types';
 import {EpisodeError} from './validate';
 
-const LINE_GAP = 0.25;
+/** Silence between lines when neither the line nor the episode sets one. */
+const LINE_GAP = 0.3;
 const FIRST_LINE = 0.3;
 const TAIL = 0.6;
 const DEFAULT_MAX_CHARS = 32;
@@ -23,7 +24,7 @@ export function estimateDuration(text: string): number {
 export function scriptHash(episode: Episode): string {
   const narration = episode.narration ?? {source: 'none'};
   const text = JSON.stringify([
-    narration,
+    {...narration, pause: undefined},
     episode.scenes.map(s => (s.lines ?? []).map(l => [l.say ?? l.text, l.audio ?? ''])),
   ]);
   let h = 5381;
@@ -34,21 +35,22 @@ export function scriptHash(episode: Episode): string {
 /** Turns an episode into absolute times. Pure: same input, same timeline. */
 export function buildTimeline(episode: Episode, track?: AudioTrack | null): Timeline {
   const maxChars = episode.captions?.maxChars ?? DEFAULT_MAX_CHARS;
+  const pause = (episode.narration?.source === 'kokoro' && episode.narration.pause) || LINE_GAP;
   const problems: string[] = [];
   const scenes: TimedScene[] = [];
   let clock = 0;
 
   for (const spec of episode.scenes) {
-    let cursor = FIRST_LINE;
+    let previousEnd = 0;
     const lines: TimedLine[] = (spec.lines ?? []).map((line, i) => {
       const key = `${spec.id}.${i}`;
       const audio = track?.lines[key];
-      const start = line.at ?? cursor;
+      const start = line.at ?? (i === 0 ? line.pause ?? FIRST_LINE : previousEnd + (line.pause ?? pause));
       const end = start + (line.duration ?? audio?.duration ?? estimateDuration(line.text));
-      if (start < cursor - LINE_GAP - 0.02 && i > 0) {
-        problems.push(`${key} starts at ${start.toFixed(2)}s, before the previous line ends at ${(cursor - LINE_GAP).toFixed(2)}s`);
+      if (start < previousEnd - 0.02) {
+        problems.push(`${key} starts at ${start.toFixed(2)}s, before the previous line ends at ${previousEnd.toFixed(2)}s`);
       }
-      cursor = end + LINE_GAP;
+      previousEnd = end;
       const words = timeWords(line, start, end, audio?.words);
       return {key, start, end, spec: line, words, phrases: phrasesFor(line, words, end, maxChars)};
     });

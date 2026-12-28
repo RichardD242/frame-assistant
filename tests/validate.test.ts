@@ -26,6 +26,8 @@ describe('validateEpisode', () => {
     ['a negative time', {...good, scenes: [{id: 'a', lines: [{text: 'x', at: -1}]}]}, /at must be a number/],
     ['phrases out of order', {...good, scenes: [{id: 'a', lines: [{text: 'x y', phrases: [{text: 'x', at: 1}, {text: 'y', at: 0.5}]}]}]}, /later than/],
     ['an absolute audio path', {...good, narration: {source: 'file', file: 'C:\\voice.wav'}}, /inside the episode folder/],
+    ['the removed Windows voice', {...good, narration: {source: 'tts'}}, /was replaced.*kokoro/],
+    ['an extreme speaking speed', {...good, narration: {source: 'kokoro', speed: 2}}, /speed must be a number from 0.7/],
     ['an unsupported audio type', {...good, narration: {source: 'file', file: 'voice.ogg'}}, /\.wav or \.mp3/],
     ['an unknown synth sound', {...good, sounds: [{file: 'synth:moo', scene: 'a', at: 0}]}, /synth:pop/],
     ['a sound in a missing scene', {...good, sounds: [{file: 'synth:pop', scene: 'z', at: 0}]}, /"z" does not exist/],

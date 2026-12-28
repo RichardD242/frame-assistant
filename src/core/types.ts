@@ -19,10 +19,13 @@ export interface Episode {
 export type Narration =
   /** Captions only, silent apart from any `sounds`. */
   | {source: 'none'}
-  /** Offline system voice (Windows). `rate` is -10..10. */
-  | {source: 'tts'; voice?: string; rate?: number}
+  /** Spoken on this computer by Kokoro. `npm run voices` lists the voices. */
+  | {source: 'kokoro'; voice?: string; speed?: number; pause?: number}
   /** One recording for the whole episode. Set `at` on each line to match it. */
   | {source: 'file'; file: string; offset?: number};
+
+/** Kokoro's highest-rated voice: warm, relaxed American English. */
+export const DEFAULT_VOICE = 'af_heart';
 
 export interface SceneSpec {
   id: string;
@@ -49,6 +52,8 @@ export interface LineSpec {
   text: string;
   /** What the voice says, if it differs from `text`. */
   say?: string;
+  /** Silence before this line, in seconds, instead of the episode's usual pause. */
+  pause?: number;
   /** Start, in scene seconds. Omit to follow the previous line. */
   at?: number;
   /** Seconds. Omit to use the recorded length, or an estimate if silent. */
@@ -95,7 +100,7 @@ export interface AudioTrack {
 
 export interface LineAudio {
   duration: number;
-  /** Start of each spoken word in seconds, when the voice reports it. */
+  /** Start of each spoken word in seconds, measured by the voice model. */
   words?: number[];
 }
 

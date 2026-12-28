@@ -19,6 +19,12 @@ describe('buildTimeline', () => {
     expect(line.words[1].start).toBeCloseTo(line.start + 1.5);
     expect([second.start, second.end]).toEqual([5, 6]);
   });
+  it('uses the line pause, then the episode pause, between lines', () => {
+    const e = episode([{id: 'a', lines: [{text: 'One', duration: 1}, {text: 'Two', duration: 1}, {text: 'Three', duration: 1, pause: 0.9}]}], {narration: {source: 'kokoro', pause: 0.5}});
+    const [a, b, c] = buildTimeline(e).scenes[0].lines;
+    expect(b.start - a.end).toBeCloseTo(0.5);
+    expect(c.start - b.end).toBeCloseTo(0.9);
+  });
   it('ignores word marks that do not match the caption', () => {
     const e = episode([{id: 'a', lines: [{text: 'One two three'}]}]);
     const [line] = buildTimeline(e, {scriptHash: '', envelope: [], lines: {'a.0': {duration: 2, words: [0]}}}).scenes[0].lines;

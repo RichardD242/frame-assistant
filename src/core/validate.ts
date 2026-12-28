@@ -1,4 +1,4 @@
-import {Episode, TransitionType} from './types';
+import {DEFAULT_VOICE, Episode, TransitionType} from './types';
 
 export const TRANSITIONS: TransitionType[] = ['cut', 'fade', 'slideUp', 'slideLeft', 'iris', 'clouds'];
 export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet'] as const;
@@ -42,14 +42,21 @@ export function validateEpisode(input: unknown): Episode {
 
   const narration = input.narration;
   if (narration !== undefined) {
-    if (!isObject(narration) || !['none', 'tts', 'file'].includes(narration.source)) {
-      problems.push('narration.source must be "none", "tts" or "file"');
+    if (isObject(narration) && narration.source === 'tts') {
+      problems.push(`narration.source "tts" (the Windows voice) was replaced: use {source: 'kokoro', voice: '${DEFAULT_VOICE}'}`);
+    } else if (!isObject(narration) || !['none', 'kokoro', 'file'].includes(narration.source)) {
+      problems.push('narration.source must be "none", "kokoro" or "file"');
     } else {
       if (narration.source === 'file') {
         audioFile(narration.file, 'narration.file');
         number(narration.offset, 'narration.offset', -600, 600);
       }
-      if (narration.source === 'tts') number(narration.rate, 'narration.rate', -10, 10);
+      if (narration.source === 'kokoro') {
+        if (narration.voice !== undefined) text(narration.voice, 'narration.voice');
+        // Kokoro slurs or drags noticeably beyond this.
+        number(narration.speed, 'narration.speed', 0.7, 1.3);
+        number(narration.pause, 'narration.pause', 0.05, 3);
+      }
     }
   }
   if (isObject(input.captions)) {
@@ -91,9 +98,10 @@ export function validateEpisode(input: unknown): Episode {
       else (scene.lines ?? []).forEach((line: unknown, l: number) => {
         const path = `${at}.lines[${l}]`;
         if (!isObject(line)) return void problems.push(`${path} must be an object with "text"`);
-        known(line, path, ['text', 'say', 'at', 'duration', 'audio', 'caption', 'phrases']);
+        known(line, path, ['text', 'say', 'pause', 'at', 'duration', 'audio', 'caption', 'phrases']);
         text(line.text, `${path}.text`);
         if (typeof line.text === 'string' && (line.text.split('*').length - 1) % 2) problems.push(`${path}.text has an unmatched * highlight`);
+        number(line.pause, `${path}.pause`, 0, 10);
         number(line.at, `${path}.at`, 0, 120);
         number(line.duration, `${path}.duration`, 0.1, 60);
         if (line.audio !== undefined) audioFile(line.audio, `${path}.audio`);

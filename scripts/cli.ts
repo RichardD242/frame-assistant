@@ -1,12 +1,14 @@
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {cp, readFile, writeFile} from 'node:fs/promises';
+import {cp, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {buildTimeline, Episode, EpisodeError, FPS, FRAME, scriptHash} from '../src/core';
-import {ffmpeg, ffprobe} from './lib/audio';
+import {buildTimeline, DEFAULT_VOICE, Episode, EpisodeError, FPS, FRAME, scriptHash} from '../src/core';
+import {ffmpeg, ffprobe, measureLevels, toWav, trim} from './lib/audio';
 import {episodeDir, listEpisodes, loadEpisode, mixPath, OUTPUT, readTrack, ROOT, trackPath, UserError} from './lib/episodes';
-import {narrate} from './lib/narrate';
+import {checkVoice, speak, unload, VOICES} from './lib/kokoro';
+import {ensureModel} from './lib/model';
+import {narrate, normalise} from './lib/narrate';
 import {defaultWorkers, render, stills} from './lib/render';
 
 const HELP = `Frame Assistant
@@ -14,7 +16,9 @@ const HELP = `Frame Assistant
   npm run new -- <id> ["Title"]     create an episode from the template
   npm run dev [-- <id>]             open the Motion Canvas editor
   npm run check [-- <id>]           validate and print the timeline
-  npm run narrate -- <id>           build the voice and sound mix
+  npm run narrate -- <id>           build the voice and sound mix  [--voice id]
+  npm run voices [-- <voice...>]    list the voices and save previews to compare
+  npm run voice:setup               download the voice model (once, 326 MB)
   npm run still -- <id> <sec...>    save single frames as PNG
   npm run render -- <id>            export output/<id>.mp4  [--workers n]
   npm run verify -- <id>            inspect the exported file
@@ -22,9 +26,27 @@ const HELP = `Frame Assistant
 
 const {values, positionals} = parseArgs({
   allowPositionals: true,
-  options: {workers: {type: 'string'}, help: {type: 'boolean'}},
+  options: {workers: {type: 'string'}, voice: {type: 'string'}, help: {type: 'boolean'}},
 });
 const [command, id, ...rest] = positionals;
+
+/** Three contrasting narrators, to start comparing from. */
+const PREVIEW_VOICES = [DEFAULT_VOICE, 'bm_george', 'am_michael'];
+/** Low enough for every voice to reach, since the louder of two always seems better. */
+const PREVIEW_LUFS = -20;
+const PREVIEW_TEXT = 'Why do airplanes leave white trails? It looks like smoke, but it isn’t. Up here, the air can be colder than minus forty degrees. So the water in the exhaust freezes, and becomes a cloud of ice.';
+
+/** Changes the voice in episode.ts, so the script stays the one place that decides. */
+async function setVoice(name: string, voice: string): Promise<void> {
+  checkVoice(voice);
+  const file = join(episodeDir(name), 'episode.ts');
+  const source = await readFile(file, 'utf8');
+  const changed = source.replace(/(source: 'kokoro', voice: ')[a-z_]+(')/, (_, before, after) => before + voice + after);
+  if (!changed.includes(`source: 'kokoro', voice: '${voice}'`)) {
+    throw new UserError(`To use --voice, episodes/${name}/episode.ts needs: narration: {source: 'kokoro', voice: '${voice}'}`);
+  }
+  if (changed !== source) await writeFile(file, changed);
+}
 
 function workerCount(): number {
   if (values.workers === undefined) return defaultWorkers();
@@ -57,10 +79,37 @@ const commands: Record<string, () => Promise<void>> = {
     for (const name of id ? [id] : listEpisodes()) printTimeline(await loadEpisode(name));
   },
 
+  async 'voice:setup'() {
+    await ensureModel();
+    console.log('The voice model is installed.');
+  },
+
+  async voices() {
+    const chosen = [id, ...rest].filter(Boolean);
+    chosen.forEach(checkVoice);
+    console.log(VOICES.map(v => `  ${v.id.padEnd(12)} ${v.accent.padEnd(9)} ${v.gender.padEnd(7)} grade ${v.grade}`).join('\n'));
+    const directory = join(OUTPUT, 'voices');
+    await mkdir(directory, {recursive: true});
+    console.log('\nPreviews:');
+    for (const voice of chosen.length ? chosen : PREVIEW_VOICES) {
+      const {samples} = trim((await speak(PREVIEW_TEXT, voice, 1, join(directory, 'cache'))).samples);
+      await normalise(samples, join(directory, 'cache', 'voice.wav'), PREVIEW_LUFS);
+      const file = join(directory, `${voice}.wav`);
+      await writeFile(file, toWav(samples));
+      console.log(`  ${file}`);
+    }
+    await unload();
+  },
+
   async narrate() {
+    if (values.voice) {
+      await loadEpisode(id);
+      await setVoice(id, values.voice);
+    }
     const episode = await loadEpisode(id);
-    const {duration, voiced} = await narrate(episode);
+    const {duration, voiced, approximate} = await narrate(episode);
     console.log(`Mixed ${duration.toFixed(2)}s of audio (${voiced} voiced lines) into ${mixPath(episode.id)}`);
+    if (approximate.length) console.log(`Some word times are shared within a clause: ${approximate.join(', ')}`);
     printTimeline(episode);
   },
 
@@ -126,11 +175,17 @@ async function verify(episode: Episode): Promise<void> {
   expect(Number(video?.nb_read_packets) === expected, `has ${video?.nb_read_packets} frames, expected ${expected}`);
   expect(video?.pix_fmt === 'yuv420p', `pixel format is ${video?.pix_fmt}`);
   expect(!existsSync(mixPath(episode.id)) || Boolean(audio), 'the audio track is missing');
+  const levels = audio ? await measureLevels(file) : null;
+  if (levels) {
+    expect(levels.lufs > -30, `the audio is nearly silent (${levels.lufs} LUFS)`);
+    expect(levels.peak <= -0.1, `the audio clips (peak ${levels.peak} dB)`);
+  }
   if (audio) expect(Math.abs(Number(audio.duration) - expected / FPS) < 0.15, `audio lasts ${audio.duration}s, video ${expected / FPS}s`);
   await ffmpeg(['-xerror', '-i', file, '-f', 'null', '-']).catch(error => problems.push(`does not decode cleanly: ${error.message}`));
   console.log(`${video?.width}x${video?.height}  ${video?.r_frame_rate} fps  ${video?.nb_read_packets} frames  ${Number(format.duration).toFixed(2)}s  ${video?.codec_name}${audio ? ` + ${audio.codec_name}` : ', silent'}  ${(format.size / 1e6).toFixed(1)} MB`);
+  if (levels) console.log(`Audio ${levels.lufs} LUFS, peak ${levels.peak} dB`);
   if (problems.length) throw new UserError(`The video has problems:\n${problems.map(p => `  - ${p}`).join('\n')}`);
-  console.log('Verified: size, frame rate, frame count, pixel format, audio length and full decode.');
+  console.log('Verified: size, frame rate, frame count, pixel format, audio length and levels, full decode.');
 }
 
 try {

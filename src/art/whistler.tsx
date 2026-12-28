@@ -13,6 +13,8 @@ export interface WhistlerProps extends NodeProps {
   walk?: SignalValue<number>;
   /** 0 arm hanging, 1 hand at the hat. */
   tip?: SignalValue<number>;
+  /** 0..1 puts his hand over his eyes. */
+  cover?: SignalValue<number>;
   /** 0..1 how far apart the feet stand. */
   stance?: SignalValue<number>;
   /** 0..1 rattles the sack. */
@@ -24,7 +26,7 @@ export interface WhistlerProps extends NodeProps {
 }
 
 /** El Silbón: 1000 tall, with his feet on y=0. */
-export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, eyes = 1, tint, ...props}: WhistlerProps): Node => {
+export const Whistler = ({time, walk = 0, tip = 0, cover = 0, stance = 0, shake = 0, eyes = 1, tint, ...props}: WhistlerProps): Node => {
   const c = (color: string) => tint ?? color;
   const ink = tint ?? C.ink;
   const skin = c('#a9bda6');
@@ -56,9 +58,12 @@ export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, eyes =
 
   const poncho = 'M-40,-838C-92,-830 -130,-800 -140,-750L-156,-410L-122,-446L-98,-384L-62,-436L-30,-372L6,-432L38,-380L68,-438L102,-388L124,-444L156,-410L140,-750C130,-800 92,-830 40,-838Z';
   const left = () => {
-    const t = unwrap(tip);
+    const hide = unwrap(cover);
+    const t = Math.max(unwrap(tip), hide);
     const root = {x: -112, y: -770};
     const hand = {x: lerp(-186, -196, t) - 60 * Math.sin(Math.PI * t), y: lerp(-400, -900, t) + 8 * wobble(time(), 9)};
+    hand.x = lerp(hand.x, -62, hide);
+    hand.y = lerp(hand.y, -894, hide);
     return {root, ...solveLimb(root, hand, 190, 190, lerp(0.35, -1, t))};
   };
   const fingers = 'M-12,-17C6,-26 20,-26 32,-22L78,-31Q90,-28 80,-19L48,-11L92,-10Q102,-4 92,2L48,5L80,16Q86,26 74,26L30,20C12,25 -6,18 -12,14Z';
@@ -112,7 +117,7 @@ export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, eyes =
           </Node>
         </Node>
         <Limb d={() => line(left().root, left().joint, left().end)} width={40} color={cloth} />
-        <Node x={() => left().end.x} y={() => left().end.y} rotation={() => (Math.atan2(left().end.y - left().joint.y, left().end.x - left().joint.x) * 180) / Math.PI}>
+        <Node x={() => left().end.x} y={() => left().end.y} rotation={() => (Math.atan2(left().end.y - left().joint.y, left().end.x - left().joint.x) * 180) / Math.PI} scale={() => 1 + 0.4 * unwrap(cover)}>
           <Ink d={fingers} fill={skin} stroke={ink} w={6} />
         </Node>
       </Node>
@@ -125,5 +130,17 @@ export const WhistlerInGloom = ({gloom = 0.55, shadow = '#0a0b1c', opacity = 1, 
   <Node x={x} y={y} scale={scale} rotation={rotation} opacity={opacity}>
     <Whistler {...pose} />
     <Whistler {...pose} tint={shadow} opacity={gloom} />
+  </Node>
+);
+
+/** The shadow of his arm, reaching in from the upper right. `reach` is 0..1. */
+export const ShadowHand = ({reach, color = '#05060f', ...props}: NodeProps & {reach: SignalValue<number>; color?: string}): Node => (
+  <Node {...props}>
+    <Flat
+      rotation={118}
+      scale={() => 3.6 - 0.5 * unwrap(reach)}
+      d={'M-420,-26L-12,-17C6,-26 20,-26 32,-22L78,-31Q90,-28 80,-19L48,-11L92,-10Q102,-4 92,2L48,5L80,16Q86,26 74,26L30,20C12,25 -6,18 -12,14L-420,30Z'}
+      fill={color}
+    />
   </Node>
 );

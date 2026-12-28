@@ -5,7 +5,7 @@ import {
 } from '@motion-canvas/core';
 import {
   C, Character, CharacterLook, ChessBoard, ChessMove, ChessPiece, Dog, dress, ellipse, Flat, FONT, hash, House, Ink, Label, lerp, Moon, OTIS,
-  pop, progress, roundRect, Sky, Stage, StageContext, Title, Vignette, Whistler, WhistlerInGloom, wobble,
+  pop, progress, roundRect, ShadowHand, Sky, Stage, StageContext, Title, Vignette, Whistler, WhistlerInGloom, wobble,
 } from 'frame-assistant';
 
 const FLOOR = 330;
@@ -140,13 +140,6 @@ function table({world, clock}: StageContext, moves: ChessMove[], options: {eyes:
   world.layer(1, <Flat d={'M-900,300H900V1400H-900Z'} fill={'#120c1c'} />, <ChessBoard time={clock} moves={moves} y={-60} size={800} toppled={options.toppled} glow={options.glow} />);
 }
 
-/** The shadow of his hand, reaching over the board. */
-const Hand = ({x, y, opacity, reach}: {x: () => number; y: () => number; opacity: () => number; reach: () => number}) => (
-  <Node x={x} y={y} rotation={118} opacity={opacity} scale={() => 3.6 - 0.5 * reach()}>
-    <Flat d={'M-420,-26L-12,-17C6,-26 20,-26 32,-22L78,-31Q90,-28 80,-19L48,-11L92,-10Q102,-4 92,2L48,5L80,16Q86,26 74,26L30,20C12,25 -6,18 -12,14L-420,30Z'} fill={BLACK} />
-  </Node>
-) as Node;
-
 const opening: Stage = function* (ctx) {
   const {world, overlay, at, duration} = ctx;
   const eyes = createSignal(1);
@@ -167,7 +160,7 @@ const gambit: Stage = function* (ctx) {
   table(ctx, game(ctx, 11, 12), {eyes, glow: '#8dff6a'});
   overlay.add([
     <Vignette strength={0.8} />,
-    <Hand x={() => lerp(700, 330, reach())} y={() => lerp(-900, -420, reach())} reach={reach} opacity={() => 0.72 * Math.min(1, reach() * 2)} />,
+    <ShadowHand x={() => lerp(700, 330, reach())} y={() => lerp(-900, -420, reach())} reach={reach} opacity={() => 0.72 * Math.min(1, reach() * 2)} />,
     <Flat d={FULL} fill={'#8dff6a'} opacity={flash} />,
     <Title y={470} size={140} clock={clock} words={lines[1].words.slice(1)} text={'*Alien Gambit*'} />,
   ]);

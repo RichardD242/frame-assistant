@@ -9,7 +9,7 @@ export default defineEpisode({
     'https://www.faa.gov/sites/faa.gov/files/regulations_policies/policy_guidance/envir_policy/contrails.pdf',
     'https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/unusual-cloud-formations/contrails',
   ],
-  narration: {source: 'tts', voice: 'Microsoft Zira Desktop', rate: 1},
+  narration: {source: 'kokoro', voice: 'af_heart', speed: 1, pause: 0.25},
   sounds: [
     {file: 'synth:jet', scene: 'question', at: 0, gain: 0.5},
     {file: 'synth:whoosh', scene: 'exhaust', at: 0, gain: 0.6},
@@ -28,7 +28,7 @@ export default defineEpisode({
       id: 'question',
       lines: [
         {text: 'Why do airplanes leave white trails?', caption: false},
-        {text: 'It looks like smoke. But it *isn’t!*', say: "It looks like smoke. But it isn't!"},
+        {text: 'It looks like smoke, but it *isn’t.*'},
       ],
       tail: 0.5,
     },
@@ -37,7 +37,7 @@ export default defineEpisode({
       transition: {type: 'clouds', duration: 0.9},
       lines: [
         {text: 'Burning jet fuel makes hot, invisible *water vapor.*', at: 0.6},
-        {text: 'But up here, the air can be colder than *minus forty.*'},
+        {text: 'But up here, the air can be colder than *minus forty degrees.*'},
       ],
     },
     {
@@ -53,8 +53,8 @@ export default defineEpisode({
     {
       id: 'breath',
       transition: {type: 'slideLeft', duration: 0.6},
-      lines: [{text: 'It’s a lot like seeing *your breath* on a cold day.', say: "It's a lot like seeing your breath on a cold day.", at: 0.6}],
-      tail: 1.3,
+      lines: [{text: 'It’s a lot like seeing *your breath* on a cold day.', at: 0.6}],
+      tail: 1.2,
     },
     {
       id: 'weather',
@@ -69,8 +69,8 @@ export default defineEpisode({
       id: 'answer',
       transition: {type: 'clouds', duration: 0.9},
       lines: [
-        {text: 'So that white line isn’t smoke.', say: "So that white line isn't smoke.", at: 0.7},
-        {text: 'It’s a cloud of ice, *drawn by an airplane.*', say: "It's a cloud of ice, drawn by an airplane."},
+        {text: 'So that white line isn’t smoke.', at: 0.7},
+        {text: 'It’s a cloud of ice, *drawn by an airplane.*'},
       ],
       tail: 2.3,
     },

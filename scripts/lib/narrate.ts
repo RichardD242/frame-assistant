@@ -90,16 +90,20 @@ export async function narrate(episode: Episode): Promise<Narration> {
     track.envelope = loudness(voice, FPS);
   }
 
-  const mix = voice.slice();
+  const effects = new Float32Array(length);
   for (const sound of episode.sounds ?? []) {
     const scene = timeline.scenes.find(s => s.spec.id === sound.scene)!;
     const at = typeof sound.at === 'number' ? sound.at : findCue(scene, sound.at);
     const clip = sound.file.startsWith('synth:') ? SYNTH[sound.file.slice(6) as SynthSound]() : await decode(join(dir, sound.file));
-    mixInto(mix, clip, scene.start + at, sound.gain ?? 1);
+    mixInto(effects, clip, scene.start + at, sound.gain ?? 1);
   }
+  // Effects that land together are tamed on their own first, so a loud hit
+  // neither quietens the whole video nor buries the voice speaking over it.
   const ceiling = 10 ** (PEAK_DB / 20);
-  const mixPeak = peak(mix);
-  if (mixPeak > ceiling) scale(mix, ceiling / mixPeak);
+  limitPeaks(effects, ceiling);
+  const mix = voice.slice();
+  mixInto(mix, effects, 0);
+  limitPeaks(mix, ceiling);
 
   await writeFile(mixPath(episode.id), toWav(mix));
   await writeFile(trackPath(episode.id), `${JSON.stringify(track)}\n`);

@@ -1,6 +1,9 @@
 import {Node, NodeProps} from '@motion-canvas/2d';
 import {SignalValue, unwrap} from '@motion-canvas/core';
-import {Bone, C, ellipse, Flat, Ink, lerp, solveLimb, wobble} from 'frame-assistant';
+import {lerp, solveLimb, wobble} from '../core/math';
+import {ellipse, Flat, Ink} from './draw';
+import {Bone} from './props';
+import {C} from './theme';
 
 const line = (...points: {x: number; y: number}[]) => `M${points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}`;
 
@@ -14,12 +17,14 @@ export interface WhistlerProps extends NodeProps {
   stance?: SignalValue<number>;
   /** 0..1 rattles the sack. */
   shake?: SignalValue<number>;
+  /** 0 closed, 1 open, up to 2 for a wide stare. */
+  eyes?: SignalValue<number>;
   /** Paints him in one colour, for shadows and distance. */
   tint?: string;
 }
 
 /** El Silbón: 1000 tall, with his feet on y=0. */
-export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, tint, ...props}: WhistlerProps): Node => {
+export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, eyes = 1, tint, ...props}: WhistlerProps): Node => {
   const c = (color: string) => tint ?? color;
   const ink = tint ?? C.ink;
   const skin = c('#a9bda6');
@@ -88,8 +93,16 @@ export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, tint, 
           {!tint && <Flat d={'M-54,-130C-55,-110 -54,-98 -52,-88C-20,-100 20,-100 52,-88C54,-98 55,-110 54,-130Z'} fill={'#1c254166'} />}
           {!tint && <Flat d={'M-36,-52Q-22,-40 -20,-18M36,-52Q22,-40 20,-18'} stroke={'#6f8573'} lineWidth={6} lineCap={'round'} />}
           <Flat d={ellipse(-23, -80, 18, 16) + ellipse(23, -80, 18, 16)} fill={c('#1b1a33')} />
-          <Flat d={ellipse(-23, -80, 15) + ellipse(23, -80, 15)} fill={'#ffe27a44'} />
-          <Flat d={() => { const open = 0.85 + 0.15 * Math.sin(time() * 5); return ellipse(-23, -80, 8, 8 * open) + ellipse(23, -80, 8, 8 * open); }} fill={'#ffe27a'} />
+          <Flat d={() => ellipse(-23, -80, 8 + 7 * unwrap(eyes)) + ellipse(23, -80, 8 + 7 * unwrap(eyes))} fill={'#ffe27a44'} opacity={() => Math.min(1, unwrap(eyes))} />
+          <Flat
+            d={() => {
+              const wide = Math.max(1, 0.7 + 0.3 * unwrap(eyes));
+              const open = Math.min(1, unwrap(eyes)) * (0.85 + 0.15 * Math.sin(time() * 5));
+              return ellipse(-23, -80, 8 * wide, 0.1 + 8 * wide * open) + ellipse(23, -80, 8 * wide, 0.1 + 8 * wide * open);
+            }}
+            fill={'#ffe27a'}
+            opacity={() => (unwrap(eyes) > 0.03 ? 1 : 0)}
+          />
           <Ink d={ellipse(0, -26, 10, 11)} fill={c('#2b1830')} stroke={ink} w={5} />
           <Node y={-128}>
             <Ink d={'M-196,4L-172,-20L-120,-30H120L172,-20L196,4L176,10L184,26L150,22L140,38L104,27L84,42L52,30L24,42L0,31L-28,42L-54,30L-88,42L-106,27L-142,38L-150,22L-186,26L-176,10Z'} fill={c('#d2ab5c')} stroke={ink} />
@@ -106,3 +119,11 @@ export const Whistler = ({time, walk = 0, tip = 0, stance = 0, shake = 0, tint, 
     </Node>
   ) as Node;
 };
+
+/** The same figure sunk in shadow, for scenes where he should be frightening. */
+export const WhistlerInGloom = ({gloom = 0.55, shadow = '#0a0b1c', opacity = 1, x, y, scale, rotation, ...pose}: Omit<WhistlerProps, 'tint'> & {gloom?: number; shadow?: string}): Node => (
+  <Node x={x} y={y} scale={scale} rotation={rotation} opacity={opacity}>
+    <Whistler {...pose} />
+    <Whistler {...pose} tint={shadow} opacity={gloom} />
+  </Node>
+);

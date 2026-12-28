@@ -10,6 +10,7 @@ export const SKIES = {
   day: ['#4fb0dc', '#9ad9ec', '#e4f6f3'],
   high: ['#143a72', '#2f77b4', '#8fd0ea'],
   night: ['#161f45', '#2b3a70', '#6c78b0'],
+  blood: ['#070611', '#2c0f22', '#7d2432'],
   midnight: ['#0c1430', '#1b3a5e', '#4d8790'],
   sunset: ['#3b5a9a', '#f08a6b', '#ffd58a'],
 } satisfies Record<string, Stops>;
@@ -194,3 +195,16 @@ export const Moon = ({radius = 90, color = '#fdf3cf', ...props}: NodeProps & {ra
     <Flat d={ellipse(-radius * 0.35, -radius * 0.2, radius * 0.22) + ellipse(radius * 0.3, radius * 0.35, radius * 0.16) + ellipse(radius * 0.25, -radius * 0.45, radius * 0.11)} fill={'#d9c99a88'} />
   </Node>
 );
+
+/** Darkens the edges of the frame. Add it to the overlay. */
+export const Vignette = ({color = '#05060f', strength = 0.9, ...props}: NodeProps & {color?: string; strength?: number}): Node => {
+  const alpha = Math.round(strength * 255).toString(16).padStart(2, '0');
+  return (
+    <Rect
+      width={1400}
+      height={2200}
+      fill={new Gradient({type: 'radial', from: [0, -60], to: [0, -60], fromRadius: 330, toRadius: 1080, stops: [{offset: 0, color: `${color}00`}, {offset: 1, color: `${color}${alpha}`}]})}
+      {...props}
+    />
+  );
+};

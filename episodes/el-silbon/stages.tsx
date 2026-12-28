@@ -6,9 +6,8 @@ import {
 import {
   Arrow, Bone, Bush, C, Campfire, Character, CharacterLook, Chili, Dog, drawArrow, dress, ellipse, Flat, hash, Hills,
   House, Ink, Label, lerp, MIKA, Moon, MusicNote, Palm, pop, progress, Sky, SoundWaves, Stage, StageContext, Stars,
-  StrawHat, TimedLine, Title, Tufts, Whip, wobble,
+  StrawHat, TimedLine, Title, Tufts, Whip, Whistler, wobble,
 } from 'frame-assistant';
-import {Whistler} from './whistler';
 
 const FLOOR = 330;
 const DARK = '#14304a';

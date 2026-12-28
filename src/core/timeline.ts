@@ -25,7 +25,7 @@ export function scriptHash(episode: Episode): string {
   const narration = episode.narration ?? {source: 'none'};
   const text = JSON.stringify([
     {...narration, pause: undefined},
-    episode.scenes.map(s => (s.lines ?? []).map(l => [l.say ?? l.text, l.audio ?? ''])),
+    episode.scenes.map(s => (s.lines ?? []).map(l => [l.say ?? l.text, l.audio ?? '', ...(l.speed === undefined ? [] : [l.speed])])),
   ]);
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = (Math.imul(h, 33) ^ text.charCodeAt(i)) >>> 0;

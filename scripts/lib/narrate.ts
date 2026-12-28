@@ -19,6 +19,8 @@ const MAX_PASSAGE = 380;
 interface Spoken {
   key: string;
   text: string;
+  /** Set when the line has a speed of its own. */
+  speed?: number;
 }
 
 export interface Narration {
@@ -54,13 +56,14 @@ export async function narrate(episode: Episode): Promise<Narration> {
       } else if (narration.source === 'kokoro') {
         const text = (line.say ?? plainText(line.text)).trim();
         const length = passages.at(-1)!.reduce((n, l) => n + l.text.length + 1, 0);
-        if (length + text.length > MAX_PASSAGE) passages.push([]);
-        passages.at(-1)!.push({key, text});
+        const own = line.speed !== undefined || passages.at(-1)!.some(l => l.speed !== undefined);
+        if (length + text.length > MAX_PASSAGE || own) passages.push([]);
+        passages.at(-1)!.push({key, text, speed: line.speed});
       }
     }
     if (narration.source !== 'kokoro') continue;
     for (const passage of passages.filter(p => p.length)) {
-      for (const line of await speakPassage(passage, narration.voice ?? DEFAULT_VOICE, narration.speed ?? 1, cache)) {
+      for (const line of await speakPassage(passage, narration.voice ?? DEFAULT_VOICE, passage[0].speed ?? narration.speed ?? 1, cache)) {
         clips.set(line.key, line.samples);
         lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round)};
         if (!line.exact) approximate.push(line.key);

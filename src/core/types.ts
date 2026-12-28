@@ -54,6 +54,8 @@ export interface LineSpec {
   say?: string;
   /** Silence before this line, in seconds, instead of the episode's usual pause. */
   pause?: number;
+  /** Speaking speed for this line only. It is then spoken on its own, for emphasis. */
+  speed?: number;
   /** Start, in scene seconds. Omit to follow the previous line. */
   at?: number;
   /** Seconds. Omit to use the recorded length, or an estimate if silent. */

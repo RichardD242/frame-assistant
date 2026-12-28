@@ -1,7 +1,9 @@
 import {DEFAULT_VOICE, Episode, TransitionType} from './types';
 
 export const TRANSITIONS: TransitionType[] = ['cut', 'fade', 'slideUp', 'slideLeft', 'iris', 'clouds'];
-export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet', 'whistle', 'whistleFar', 'crickets', 'boom', 'rattle', 'heartbeat', 'knock', 'rumble'] as const;
+export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet', 'whistle', 'whistleFar', 'crickets', 'boom', 'rattle', 'heartbeat', 'knock', 'rumble',
+  'riser', 'sting', 'buzzer', 'slide', 'tick', 'punch', 'ding', 'fail', 'crash',
+] as const;
 export type SynthSound = (typeof SYNTH_SOUNDS)[number];
 
 /** Lists everything wrong with an episode, not just the first problem. */
@@ -98,10 +100,11 @@ export function validateEpisode(input: unknown): Episode {
       else (scene.lines ?? []).forEach((line: unknown, l: number) => {
         const path = `${at}.lines[${l}]`;
         if (!isObject(line)) return void problems.push(`${path} must be an object with "text"`);
-        known(line, path, ['text', 'say', 'pause', 'at', 'duration', 'audio', 'caption', 'phrases']);
+        known(line, path, ['text', 'say', 'pause', 'speed', 'at', 'duration', 'audio', 'caption', 'phrases']);
         text(line.text, `${path}.text`);
         if (typeof line.text === 'string' && (line.text.split('*').length - 1) % 2) problems.push(`${path}.text has an unmatched * highlight`);
         number(line.pause, `${path}.pause`, 0, 10);
+        number(line.speed, `${path}.speed`, 0.7, 1.3);
         number(line.at, `${path}.at`, 0, 120);
         number(line.duration, `${path}.duration`, 0.1, 60);
         if (line.audio !== undefined) audioFile(line.audio, `${path}.audio`);

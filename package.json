@@ -14,10 +14,12 @@
     "@motion-canvas/core": "^3.17.2"
   },
   "devDependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@motion-canvas/ffmpeg": "^3.17.2",
     "@motion-canvas/ui": "^3.17.2",
     "@motion-canvas/vite-plugin": "^3.17.2",
     "@types/node": "^22.20.8",
+    "kokoro-js": "1.2.1",
     "puppeteer-core": "^24.43.1",
     "tsx": "^4.23.16",
     "typescript": "~5.6",
@@ -29,6 +31,8 @@
     "dev": "tsx scripts/cli.ts dev",
     "check": "tsx scripts/cli.ts check",
     "narrate": "tsx scripts/cli.ts narrate",
+    "voices": "tsx scripts/cli.ts voices",
+    "voice:setup": "tsx scripts/cli.ts voice:setup",
     "still": "tsx scripts/cli.ts still",
     "render": "tsx scripts/cli.ts render",
     "verify": "tsx scripts/cli.ts verify",

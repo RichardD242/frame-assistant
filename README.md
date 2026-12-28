@@ -16,6 +16,7 @@ comes with Windows). FFmpeg is installed with the packages.
 
 ```
 npm install
+npm run voice:setup                         # download the voice model, once (326 MB)
 npm run narrate -- why-planes-leave-trails  # build the sound for the preview
 npm run dev -- why-planes-leave-trails      # preview; open the printed address
 npm run render -- why-planes-leave-trails   # writes output/why-planes-leave-trails.mp4
@@ -23,6 +24,9 @@ npm run render -- why-planes-leave-trails   # writes output/why-planes-leave-tra
 
 If PowerShell refuses to run `npm`, type `npm.cmd` instead. No security
 setting needs to change.
+
+After `npm install` and `voice:setup`, everything works offline. There are no
+accounts, keys or paid services.
 
 ## Make your own episode
 
@@ -41,7 +45,8 @@ The preview reloads when you save. Then:
 | Command | What it does |
 | --- | --- |
 | `npm run check -- <id>` | Validates the episode and prints every scene and caption time |
-| `npm run narrate -- <id>` | Builds the voice and sound mix, so the preview has audio |
+| `npm run narrate -- <id>` | Builds the voice and sound mix, so the preview has audio. `--voice bm_george` changes the voice |
+| `npm run voices` | Lists the voices and saves short previews in `output/voices/` |
 | `npm run still -- <id> 1.5 4` | Saves frames as PNG, the fastest way to check a picture |
 | `npm run render -- <id>` | Exports the MP4 and verifies it. `--workers 1` uses less memory |
 | `npm run verify -- <id>` | Checks size, frame rate, length and that every frame decodes |
@@ -66,8 +71,37 @@ to try a timing, then copy the number into `episode.ts`; dragging is not saved.
 | `narration` | Result |
 | --- | --- |
 | `{source: 'none'}` | Captions only, timed by reading speed |
-| `{source: 'tts', voice: 'Microsoft Zira Desktop'}` | The offline Windows voice, with real word timings |
+| `{source: 'kokoro', voice: 'af_heart'}` | A natural voice, generated on your computer, with measured word timings |
 | `{source: 'file', file: 'audio/voice.mp3', offset: 0}` | Your recording (WAV or MP3) for the whole episode. Set `at` and `duration` on each line to match it |
+
+#### Choosing a voice
+
+The voice is [Kokoro 82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M), an
+open model that runs on an ordinary processor.
+
+```
+npm run voices                        # list all voices, preview three
+npm run voices -- bf_emma am_fenrir   # preview any others
+npm run narrate -- <id> --voice bm_george
+npm run render -- <id>
+```
+
+`--voice` saves your choice in `episode.ts`. Good places to start:
+
+| Voice | Accent |
+| --- | --- |
+| `af_heart` (default) | American woman. The model's authors grade it highest |
+| `am_michael` | American man |
+| `bm_george` | British man |
+
+Two more settings go beside `voice`: `speed` (0.7 to 1.3, normally 1) and
+`pause` (seconds between lines, normally 0.3). A line can have its own `pause`
+too. Generated speech is kept, so only scenes you change are spoken again.
+
+If the model cannot run, the command stops and says why. It never switches to
+another voice or an online service.
+
+#### Your own recordings
 
 You can also give one line its own recording with `audio: 'audio/line-1.wav'`;
 its length is measured for you. Paths are relative to the episode folder.
@@ -127,8 +161,8 @@ export const ADA: CharacterLook = {
 - Characters face the viewer. There is no true side or back view, and walking
   is a front-facing rig turned slightly.
 - Mouths open with loudness. They do not form individual sounds.
-- System narration works on Windows only and sounds synthetic. Elsewhere, use a
-  recording. Rendering has only been tested on Windows.
+- Generated narration is English only. Unusual names may need a phonetic `say`.
+- Narration and rendering have only been tested on Windows.
 - Imported recordings are not transcribed, so you set those line times yourself.
 - The caption safe area is a cautious blend of published guidance. The apps move
   their buttons, so check a private upload.

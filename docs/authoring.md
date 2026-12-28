@@ -22,7 +22,7 @@ export default defineEpisode({
   id: 'why-is-the-sky-blue',            // must match the folder
   title: 'Why is the sky blue?',
   sources: ['https://…'],
-  narration: {source: 'tts', voice: 'Microsoft Zira Desktop', rate: 1},
+  narration: {source: 'kokoro', voice: 'af_heart', speed: 1, pause: 0.3},
   captions: {size: 78, maxChars: 32},   // optional
   sounds: [{file: 'synth:pop', scene: 'intro', at: 'blue', gain: 0.4}],
   scenes: [
@@ -41,11 +41,23 @@ export default defineEpisode({
 - `lines` run one after another unless you set `at`. Start the first line at
   about 0.6 when the scene has a transition.
 - `text` is the caption and `say` is the spoken version, for when they differ.
+- `pause` is the silence before a line, if the episode's usual pause is wrong for it.
 - `caption: false` hides a line that is already on screen.
 - Transitions: `cut`, `fade`, `slideUp`, `slideLeft`, `iris`, `clouds`. The
   previous scene keeps moving underneath, and transitions do not add time.
 
 The full list of fields, with comments, is in `src/core/types.ts`.
+
+### Writing for the voice
+
+- Each scene is spoken as one paragraph, so its lines should read on naturally.
+  One or two full sentences work better than fragments.
+- Punctuation is the direction. A comma is a short breath, a full stop settles,
+  a question mark lifts. Use exclamation marks rarely.
+- Prefer slowing a scene with `pause` or `tail` to lowering `speed`.
+- Compare voices with `npm run voices`, then
+  `npm run narrate -- <id> --voice <voice>`. A new voice changes the scene
+  times, so look at the stills again.
 
 ## `stages.tsx`
 

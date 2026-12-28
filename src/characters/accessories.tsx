@@ -63,6 +63,18 @@ export const ACCESSORIES: Record<AccessoryName, Accessory> = {
       </Node>
     ),
   },
+  headset: {
+    slot: 'hat',
+    draw: (look, turn) => (
+      <Node>
+        <Flat d={'M-104,-100C-122,-270 122,-270 104,-100'} stroke={C.ink} lineWidth={34} lineCap={'round'} />
+        <Flat d={'M-104,-100C-122,-270 122,-270 104,-100'} stroke={'#3b3d52'} lineWidth={20} lineCap={'round'} />
+        <Ink d={roundRect(-128, -132, 44, 82, 20) + roundRect(84, -132, 44, 82, 20)} fill={look.accent} />
+        <Flat d={() => `M-104,-52Q-92,-14 ${-34 + turn() * 20},-16`} stroke={C.ink} lineWidth={9} lineCap={'round'} />
+        <Flat d={ellipse(0, 0, 11)} x={() => -32 + turn() * 20} y={-16} fill={C.ink} />
+      </Node>
+    ),
+  },
   strawHat: {slot: 'hat', draw: look => <StrawHat y={-166} band={look.accent} />},
   pilotCap: {
     slot: 'hat',

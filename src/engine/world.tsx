@@ -16,6 +16,8 @@ export class World {
   public readonly zoom = createSignal(1);
   /** Pixels of slow handheld drift. */
   public readonly drift = createSignal(5);
+  /** Pixels of fast, violent shaking. Tween it back to 0. */
+  public readonly shake = createSignal(0);
   private readonly root: Node;
 
   public constructor(parent: Node | View2D, private readonly clock: () => number) {
@@ -27,8 +29,8 @@ export class World {
     const place = () =>
       layerTransform(
         {
-          x: this.x() + this.drift() * wobble(this.clock() * 0.55, 1),
-          y: this.y() + this.drift() * wobble(this.clock() * 0.45, 5),
+          x: this.x() + this.drift() * wobble(this.clock() * 0.55, 1) + this.shake() * Math.sin(this.clock() * 97),
+          y: this.y() + this.drift() * wobble(this.clock() * 0.45, 5) + this.shake() * Math.cos(this.clock() * 83),
           zoom: this.zoom(),
         },
         depth,

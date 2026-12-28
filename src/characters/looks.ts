@@ -14,7 +14,7 @@ export interface CharacterLook {
   build?: {width?: number; head?: number};
 }
 
-export type AccessoryName = 'scarf' | 'glasses' | 'beanie' | 'pilotCap' | 'moustache' | 'tie' | 'strawHat';
+export type AccessoryName = 'scarf' | 'glasses' | 'beanie' | 'pilotCap' | 'moustache' | 'tie' | 'strawHat' | 'headset';
 
 /** Presenter: a curious field scientist in a mustard coat. */
 export const MIKA: CharacterLook = {

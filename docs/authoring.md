@@ -50,6 +50,9 @@ The full list of fields, with comments, is in `src/core/types.ts`.
 
 ### Writing for the voice
 
+- For a livelier read, give a few lines their own `speed` (0.8 lands a punchline,
+  1.1 sounds excited) and `pause`, and pick an expressive voice such as `am_fenrir`.
+- `yield* world.shake(0, 0.5)` after `world.shake(30)` jolts the camera.
 - Each scene is spoken as one paragraph, so its lines should read on naturally.
   One or two full sentences work better than fragments.
 - Punctuation is the direction. A comma is a short breath, a full stop settles,

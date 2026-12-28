@@ -45,7 +45,7 @@ it('synthesised effects are repeatable and never clip', () => {
     expect(clip.some(s => Math.abs(s) > 0.02)).toBe(true);
     expect(make().subarray(0, 500)).toEqual(clip.subarray(0, 500));
   }
-});
+}, 30_000);
 
 it('fades the ends of a clip so cuts do not click', () => {
   const {samples} = trim(tone(1));

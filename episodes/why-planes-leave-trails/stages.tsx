@@ -58,7 +58,7 @@ const question: Stage = function* ({clock, world, overlay, voice, lines, at, dur
     (function* () {
       yield* at('It', -0.1);
       mika.speaks(1);
-      yield* at('But');
+      yield* at('Nope');
       yield* all(mika.pose('explain', 0.35), mika.look(0, 0, 0.3), mika.react('surprised', 38));
       yield* mika.express('happy', 0.25);
     })(),

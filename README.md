@@ -2,15 +2,24 @@
 
 ## Watch the videos
 
-| [NEW: What if El Silbón plays chess? (the rematch)](docs/el-silbon-chess-rematch.mp4) | [NEW: El Silbón mogs Clavicular and Marlon (parody)](docs/el-silbon-mogs-rematch.mp4) | [El Silbón vs Jynxzi and Magnus Carlsen (parody)](docs/el-silbon-boss-fight.mp4) |
-| :---: | :---: | :---: |
-| [<img src="docs/el-silbon-chess-rematch.jpg" width="200" alt="Watch: NEW: What if El Silbón plays chess? (the rematch)">](docs/el-silbon-chess-rematch.mp4) | [<img src="docs/el-silbon-mogs-rematch.jpg" width="200" alt="Watch: NEW: El Silbón mogs Clavicular and Marlon (parody)">](docs/el-silbon-mogs-rematch.mp4) | [<img src="docs/el-silbon-boss-fight.jpg" width="200" alt="Watch: El Silbón vs Jynxzi and Magnus Carlsen (parody)">](docs/el-silbon-boss-fight.mp4) |
-| 70 seconds | 51 seconds | 76 seconds |
+### 🆕 New
 
-| [Why do airplanes leave white trails?](docs/why-planes-leave-trails.mp4) | [El Silbón, the Whistler](docs/el-silbon.mp4) | [What if El Silbón locks in at chess?](docs/el-silbon-chess.mp4) | [El Silbón mogs Clavicular (parody)](docs/el-silbon-mogs.mp4) |
-| :---: | :---: | :---: | :---: |
-| [<img src="docs/why-planes-leave-trails.jpg" width="200" alt="Watch: Why do airplanes leave white trails?">](docs/why-planes-leave-trails.mp4) | [<img src="docs/el-silbon.jpg" width="200" alt="Watch: El Silbón, the Whistler">](docs/el-silbon.mp4) | [<img src="docs/el-silbon-chess.jpg" width="200" alt="Watch: What if El Silbón locks in at chess?">](docs/el-silbon-chess.mp4) | [<img src="docs/el-silbon-mogs.jpg" width="200" alt="Watch: El Silbón mogs Clavicular (parody)">](docs/el-silbon-mogs.mp4) |
-| 40 seconds | 60 seconds | 70 seconds | 55 seconds |
+| [What if El Silbón plays chess? (the rematch)](docs/el-silbon-chess-rematch.mp4) | [El Silbón mogs Clavicular and Marlon (parody)](docs/el-silbon-mogs-rematch.mp4) |
+| :---: | :---: |
+| [<img src="docs/el-silbon-chess-rematch.jpg" width="200" alt="Watch: What if El Silbón plays chess? (the rematch)">](docs/el-silbon-chess-rematch.mp4) | [<img src="docs/el-silbon-mogs-rematch.jpg" width="200" alt="Watch: El Silbón mogs Clavicular and Marlon (parody)">](docs/el-silbon-mogs-rematch.mp4) |
+| 70 seconds | 51 seconds |
+
+### Earlier videos
+
+| [El Silbón vs Jynxzi and Magnus Carlsen (parody)](docs/el-silbon-boss-fight.mp4) | [Why do airplanes leave white trails?](docs/why-planes-leave-trails.mp4) | [El Silbón, the Whistler](docs/el-silbon.mp4) |
+| :---: | :---: | :---: |
+| [<img src="docs/el-silbon-boss-fight.jpg" width="200" alt="Watch: El Silbón vs Jynxzi and Magnus Carlsen (parody)">](docs/el-silbon-boss-fight.mp4) | [<img src="docs/why-planes-leave-trails.jpg" width="200" alt="Watch: Why do airplanes leave white trails?">](docs/why-planes-leave-trails.mp4) | [<img src="docs/el-silbon.jpg" width="200" alt="Watch: El Silbón, the Whistler">](docs/el-silbon.mp4) |
+| 76 seconds | 40 seconds | 60 seconds |
+
+| [What if El Silbón locks in at chess?](docs/el-silbon-chess.mp4) | [El Silbón mogs Clavicular (parody)](docs/el-silbon-mogs.mp4) |
+| :---: | :---: |
+| [<img src="docs/el-silbon-chess.jpg" width="200" alt="Watch: What if El Silbón locks in at chess?">](docs/el-silbon-chess.mp4) | [<img src="docs/el-silbon-mogs.jpg" width="200" alt="Watch: El Silbón mogs Clavicular (parody)">](docs/el-silbon-mogs.mp4) |
+| 70 seconds | 55 seconds |
 
 ## What it is
 

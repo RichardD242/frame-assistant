@@ -26,14 +26,28 @@ The FFmpeg binaries run as separate programs. If you redistribute
 The same caution applies if you redistribute it. It does not affect the videos
 you make.
 
-## Voice model
+## Voice models
 
-`npm run voice:setup` downloads
+`npm run voice:setup` installs the following in `.voice-env/` and `models/`. None
+of it is copied into this repository. Exact versions are in `voice/requirements.txt`.
+
+| Component | Used for | License |
+| --- | --- | --- |
+| [Chatterbox](https://github.com/resemble-ai/chatterbox) and the [Chatterbox Nano](https://huggingface.co/ResembleAI/chatterbox-nano) weights | Speaking the script | MIT, © 2025 Resemble AI |
+| [Perth](https://github.com/resemble-ai/Perth) | Resemble AI's watermark, applied to all Chatterbox speech | MIT, © Resemble AI |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and its `small.en` model | Checking and timing the speech | MIT |
+| [PyTorch](https://github.com/pytorch/pytorch) | Running Chatterbox | BSD-3-Clause |
+| [uv](https://github.com/astral-sh/uv) | Installing Python and the packages | MIT or Apache-2.0 |
+
+Other Python packages keep their own licenses, found beside each one in
+`.voice-env/venv/Lib/site-packages/`.
+
+Using a Kokoro voice for the first time downloads
 [Kokoro 82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, in the
 [ONNX version with word timings](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped)
 published by onnx-community. Both are Apache-2.0. The model is pinned to one
 revision, checked against its published checksum, and not copied into this
-repository. The sample video uses its `af_heart` voice.
+repository.
 
 ## Motion Canvas license
 

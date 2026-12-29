@@ -22,9 +22,8 @@ export default defineEpisode({
   id: 'why-is-the-sky-blue',            // must match the folder
   title: 'Why is the sky blue?',
   sources: ['https://…'],
-  narration: {source: 'kokoro', voice: 'af_heart', speed: 1, pause: 0.3},
+  narration: {source: 'chatterbox', temperature: 0.8, seed: 1, pause: 0.22},
   captions: {size: 78, maxChars: 32},   // optional
-  sounds: [{file: 'synth:pop', scene: 'intro', at: 'blue', gain: 0.4}],
   scenes: [
     {
       id: 'intro',
@@ -50,17 +49,19 @@ The full list of fields, with comments, is in `src/core/types.ts`.
 
 ### Writing for the voice
 
-- For a livelier read, give a few lines their own `speed` (0.8 lands a punchline,
-  1.1 sounds excited) and `pause`, and pick an expressive voice such as `am_fenrir`.
-- `yield* world.shake(0, 0.5)` after `world.shake(30)` jolts the camera.
+- Write the way you would tell a friend: open with the question, keep sentences
+  short, use contractions, and let one small joke per scene be enough.
+- Spell numbers out ("minus forty"), so each spoken word can be timed.
+- Dislike a reading? Change `narration.seed`, or reword the line.
+- With Kokoro, a line can also have its own `speed` (0.8 lands a punchline).
 - Each scene is spoken as one paragraph, so its lines should read on naturally.
   One or two full sentences work better than fragments.
 - Punctuation is the direction. A comma is a short breath, a full stop settles,
   a question mark lifts. Use exclamation marks rarely.
-- Prefer slowing a scene with `pause` or `tail` to lowering `speed`.
-- Compare voices with `npm run voices`, then
-  `npm run narrate -- <id> --voice <voice>`. A new voice changes the scene
-  times, so look at the stills again.
+- Keep `tail` near 0.4 and start lines about 0.4 into a scene, so the talk keeps moving.
+- A new reading changes the scene times, so look at the stills again.
+- Start with no `sounds`. Add one only for something seen or a joke, at a `gain`
+  of about 0.1 to 0.2.
 
 ## `stages.tsx`
 
@@ -129,6 +130,8 @@ that move the same arm at once.
 - **El Silbón:** `Whistler`, `WhistlerInGloom`; `tint` turns him into a shadow
 - **Weather:** `Snow`, `Rain`, `WindLines`, `Puff`
 - **Diagrams:** `Title`, `Label`, `Arrow` with `drawArrow`, `Lens`, `Thermometer`, `Icon`, `SoundWaves`, `MusicNote`, `Vignette`, `Drift`, `Water`, `Soot`, `IceCrystal`
+
+`yield* world.shake(0, 0.5)` after `world.shake(30)` jolts the camera.
 
 To draw something new, use `<Ink d="…svg path…" fill={C.coral} />` for outlined
 subjects and `<Flat …/>` for shading and backgrounds. Only subjects get outlines;

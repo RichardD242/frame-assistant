@@ -151,9 +151,9 @@ that move the same arm at once.
 ### Actor (prototype)
 
 `Actor` is a newer rig that can turn. It is opt-in: `Character` stays, and the
-existing episodes use it. So far `Actor` only draws the `bob` hair (with its
-bun) and the `scarf`, so use it with `MIKA` or a look based on her. Other hair,
-accessories and `build` are ignored.
+older episodes use it. So far `Actor` draws all three hair styles, and the
+`scarf`, `glasses` and `moustache`. Hats, the tie, the headset and `build` are
+ignored.
 
 ```tsx
 const stroll: Stage = function* ({clock, world, voice, mouth, at}) {
@@ -179,7 +179,8 @@ const stroll: Stage = function* ({clock, world, voice, mouth, at}) {
 | `express(name)`, `react(expression, height)`, `speaks(0)` | As for `Character` |
 
 The other `Character` actions, such as `enter`, `pose` and `pointAt`, do not
-exist here. The full example is in `episodes/rig-test/`.
+exist here. The full example is in `episodes/rig-test/`; a whole story with it is
+in `episodes/el-silbon-chess-rematch/`.
 
 **Lip sync.** The start of each word is measured from the recording. The mouth
 shapes inside a word are estimated from its pronunciation, not heard. If

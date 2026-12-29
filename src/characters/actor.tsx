@@ -11,7 +11,7 @@ import {MouthPose, MOUTHS} from '../core/mouths';
 import {project, solveLimb3, Space, turnOutline} from '../core/space';
 import {report, screenBox} from '../engine/probe';
 import type {CharacterLook} from './looks';
-import {BOB_BACK, BOB_FRONT, BOB_STRANDS, HEAD, TORSO, Views} from './outlines';
+import {BOB_BACK, BOB_FRONT, BOB_STRANDS, HEAD, SHORT_HAIR, TORSO, Views} from './outlines';
 import {EXPRESSIONS, ExpressionName, Face, HandShape} from './poses';
 
 const QUARTER = Math.PI / 2;
@@ -609,6 +609,9 @@ export class Actor {
           <Flat d={() => curve(turnLine(strand, turn()))} stroke={mix(hair.color, C.white, 0.2)} lineWidth={5} lineCap={'round'} />
         ))}
         {hair.style === 'bob' && <Flat x={() => 16 * s()} d={'M-46,-203C-30,-213 -10,-217 10,-216'} stroke={'#ffffff38'} lineWidth={10} lineCap={'round'} />}
+        {hair.style === 'short' && <Ink d={this.outline(SHORT_HAIR, turn)} fill={hair.color} />}
+        {look.accessories.includes('moustache') && this.drawMoustache()}
+        {look.accessories.includes('glasses') && this.drawGlasses()}
         {this.drawBrow(-1)}
         {this.drawBrow(1)}
       </Node>
@@ -691,6 +694,60 @@ export class Actor {
     ) as Node;
   }
 
+  /** A point on the lips: p runs from -1 to 1 across the mouth. */
+  private across = (p: number, half: number) => {
+    const turn = this.headTurn();
+    const s = Math.sin(turn);
+    const side = smooth(progress(Math.abs(turn), Math.PI / 4, QUARTER));
+    const centre = lerp(48, 86, side);
+    const drop = lerp(12, 40, side) * (half / 34);
+    return half * p * Math.cos(turn) + s * (centre - drop * Math.abs(p) ** 1.3);
+  };
+
+  /** Side-on, only the near half of the mouth is in view and it opens at the lips. */
+  private steps = () => {
+    const turn = this.headTurn();
+    const hidden = smooth(progress(Math.abs(turn), 0.95, 1.4));
+    const [from, to] = turn >= 0 ? [-1, 1 - hidden] : [hidden - 1, 1];
+    return Array.from({length: 13}, (_, i) => lerp(from, to, i / 12));
+  };
+
+  private drawMoustache(): Node {
+    const lift = () => this.lips().smile * 4 + this.lips().open * 4;
+    const shape = () => {
+      const edge = (y: (a: number) => number) => this.steps().map(p => ({x: this.across(p, 48) + 3 * Math.sin(this.headTurn()), y: y(Math.abs(p)) - lift() * Math.abs(p)}));
+      const top = edge(a => lerp(-13, 10, a ** 2) + 7 * Math.exp(-((a / 0.16) ** 2)));
+      const bottom = edge(a => 11 - 7 * (1 - a) ** 4);
+      return `M${[...top, ...bottom.reverse()].map(tick).join('L')}Z`;
+    };
+    return <Flat y={() => -58 + this.gaze.y() * 3} d={shape} fill={this.options.look.hair.color} stroke={C.ink} lineWidth={6} lineJoin={'round'} /> as Node;
+  }
+
+  private drawGlasses(): Node {
+    const {accent} = this.options.look;
+    const s = () => Math.sin(this.headTurn());
+    const wide = (side: Side) => 33 * this.facingUs(side);
+    /** The arm that runs to the ear nearest the viewer. */
+    const arm = () => {
+      const near: Side = s() > 0 ? -1 : 1;
+      const ear = project({x: near * 90, y: 0, z: -8}, this.headTurn()).x;
+      return `M${this.eyeX(near) + near * wide(near)},-4L${ear + near * -6},-2`;
+    };
+    const rims = () => {
+      const rim = ([-1, 1] as Side[]).filter(side => wide(side) > 4).map(side => ellipse(this.eyeX(side), 0, wide(side), 34)).join('');
+      const [from, to] = [this.eyeX(-1) + wide(-1), this.eyeX(1) - wide(1)];
+      return to - from > 3 ? `${rim}M${from},-4Q${(from + to) / 2},-11 ${to},-4` : rim;
+    };
+    return (
+      <Node y={() => -98 + this.gaze.y() * 3}>
+        <Flat d={arm} stroke={C.ink} lineWidth={13} opacity={() => progress(Math.abs(s()), 0.15, 0.4)} />
+        <Flat d={arm} stroke={accent} lineWidth={7} opacity={() => progress(Math.abs(s()), 0.15, 0.4)} />
+        <Flat d={rims} fill={'#ffffff1f'} stroke={C.ink} lineWidth={13} />
+        <Flat d={rims} stroke={accent} lineWidth={7} />
+      </Node>
+    ) as Node;
+  }
+
   private drawMouth(): Node {
     const shape = () => {
       const {open, width, round, smile, teeth, tongue} = this.lips();
@@ -699,22 +756,7 @@ export class Actor {
       const top = smile * 7 * (1 - round) - open * 9 * round;
       return {open, half, corner, top, bottom: top + open * 37 + 2, teeth, tongue};
     };
-    /** A point on the lips: p runs from -1 to 1 across the mouth. */
-    const across = (p: number, half: number) => {
-      const turn = this.headTurn();
-      const s = Math.sin(turn);
-      const side = smooth(progress(Math.abs(turn), Math.PI / 4, QUARTER));
-      const centre = lerp(48, 86, side);
-      const drop = lerp(12, 40, side) * (half / 34);
-      return half * p * Math.cos(turn) + s * (centre - drop * Math.abs(p) ** 1.3);
-    };
-    // Side-on, only the near half of the mouth is in view and it opens at the lips.
-    const steps = () => {
-      const turn = this.headTurn();
-      const hidden = smooth(progress(Math.abs(turn), 0.95, 1.4));
-      const [from, to] = turn >= 0 ? [-1, 1 - hidden] : [hidden - 1, 1];
-      return Array.from({length: 13}, (_, i) => lerp(from, to, i / 12));
-    };
+    const {across, steps} = this;
     const upper = () => {
       const {half, corner, top} = shape();
       return steps().map(p => ({x: across(p, half), y: lerp(corner, top, 1 - p * p)}));

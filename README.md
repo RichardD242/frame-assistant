@@ -198,8 +198,8 @@ export const ADA: CharacterLook = {
 - `Character`, the rig the finished episodes use, faces the viewer. Walking is
   the same rig turned slightly, and its mouth opens with loudness.
 - `Actor`, a newer rig with front, three-quarter and side views, is a
-  [prototype](docs/authoring.md#actor-prototype). So far only the bob hair and
-  scarf are drawn, and there is no back view.
+  [prototype](docs/authoring.md#actor-prototype). So far it draws the
+  hair styles, scarf, glasses and moustache, and there is no back view.
 - `Actor` lip sync is partly an estimate: the start of each word is measured,
   but the mouth shapes inside it come from its pronunciation. Recordings without
   word timings use loudness.

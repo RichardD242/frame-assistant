@@ -120,7 +120,7 @@ const curve = ([a, b, c, d]: [number, number][]) => {
 const tick = (p: Point) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
 
 /**
- * A character that can be seen from any side. It is built in simple 3D: joints
+ * A character that can be seen from the front, either side and in between. It is built in simple 3D: joints
  * and features have a depth, and turning the body projects them again, so front,
  * three-quarter and side views and every angle between them are one drawing.
  *
@@ -199,7 +199,7 @@ export class Actor {
 
   // ---- Actions -----------------------------------------------------------
 
-  /** Changes the expression inside a blink, so that the eyes never morph in view. */
+  /** Changes the expression smoothly. */
   public *express(name: ExpressionName, seconds = 0.28): ThreadGenerator {
     const target = EXPRESSIONS[name];
     const keys = Object.keys(target) as (keyof Face)[];

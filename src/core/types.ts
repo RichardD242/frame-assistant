@@ -108,7 +108,7 @@ export interface AudioTrack {
 
 export interface LineAudio {
   duration: number;
-  /** Start of each spoken word in seconds, measured by the voice model. */
+  /** Start of each spoken word in seconds, measured from the audio, or shared out within a clause where that fails. */
   words?: number[];
   /** Pronunciation of each word in IPA, for mouth shapes. */
   sounds?: string[];

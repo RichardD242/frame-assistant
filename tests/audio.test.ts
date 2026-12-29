@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {limitPeaks, loudness, mixInto, quietest, RATE, speechLevel, toWav, trim} from '../scripts/lib/audio';
+import {limitPeaks, loudness, mixInto, onsets, quietest, RATE, silences, speechLevel, tightenGaps, toWav, trim} from '../scripts/lib/audio';
 import {SYNTH} from '../scripts/lib/synth';
 import {matchLevels} from '../scripts/lib/narrate';
 
@@ -78,4 +78,32 @@ it('evens out levels gently', () => {
   expect(speechLevel(clips[0])).toBeCloseTo(before[1], 2);
   // Far-off clips move by 3dB at most, rather than being pumped up.
   expect(speechLevel(clips[2]) / before[2]).toBeCloseTo(1.41, 2);
+});
+
+/** Two seconds: silence, then sound from 0.5 to 0.9 and from 1.5 to 1.8. */
+const twoWords = () => Float32Array.from({length: RATE * 2}, (_, i) => {
+  const t = i / RATE;
+  return (t >= 0.5 && t < 0.9) || (t >= 1.5 && t < 1.8) ? 0.3 * Math.sin(t * 1500) : 0;
+});
+
+it('finds the silences between words', () => {
+  expect(silences(twoWords(), 0.3).map(s => [s.start, s.end])).toEqual([[0, 0.5], [0.9, 1.5], [1.8, 2]].slice(0, 2).map(p => p.map(v => expect.closeTo(v, 1))));
+});
+
+it('moves a roughly timed word to where its sound begins', () => {
+  const words = onsets(twoWords(), [{start: 0.2, end: 0.95}, {start: 0.95, end: 1.8}]);
+  expect(words[0].start).toBeCloseTo(0.5, 1);
+  expect(words[0].end).toBeCloseTo(0.9, 1);
+  expect(words[1].start).toBeCloseTo(1.5, 1);
+});
+
+it('tightens long gaps without cutting sound, and moves the words along', () => {
+  const before = twoWords();
+  const {samples, words} = tightenGaps(before, [{start: 0.5, end: 0.9}, {start: 1.5, end: 1.8}], 0.2);
+  const energy = (x: Float32Array) => x.reduce((n, v) => n + v * v, 0);
+  expect(energy(samples)).toBeCloseTo(energy(before), 1);
+  expect(words[1].start - words[0].end).toBeCloseTo(0.2, 1);
+  expect(silences(samples, 0.3)).toEqual([]);
+  // The second word still lines up with its sound.
+  expect(silences(samples, 0.1).some(s => Math.abs(s.end - words[1].start) < 0.02)).toBe(true);
 });

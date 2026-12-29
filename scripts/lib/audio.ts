@@ -2,6 +2,7 @@ import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
 import ffprobeInstaller from '@ffprobe-installer/ffprobe';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import type {Span} from '../../src/core';
 import {UserError} from './episodes';
 
 const run = promisify(execFile);
@@ -155,4 +156,70 @@ export function loudness(samples: Float32Array, fps: number): number[] {
   const loud = [...rms].filter(v => v > 0.005).sort((a, b) => a - b);
   const reference = loud[Math.floor(loud.length * 0.9)] ?? 1;
   return rms.map(v => Number(Math.min(1, Math.max(0, v / reference - 0.08)).toFixed(3)));
+}
+
+const FRAME = Math.round(RATE * 0.01);
+
+/**
+ * Stretches with no speech, in seconds. The threshold sits about 40dB below
+ * the voice, so quiet consonants and breaths count as sound.
+ */
+export function silences(samples: Float32Array, shortest: number): Span[] {
+  const threshold = speechLevel(samples) * 0.012;
+  const found: Span[] = [];
+  let from = 0;
+  const close = (to: number) => {
+    if ((to - from) * FRAME >= shortest * RATE) found.push({start: (from * FRAME) / RATE, end: (to * FRAME) / RATE});
+  };
+  const frames = Math.floor(samples.length / FRAME);
+  for (let f = 0; f < frames; f++) {
+    let sum = 0;
+    for (let i = f * FRAME; i < (f + 1) * FRAME; i++) sum += samples[i] * samples[i];
+    if (Math.sqrt(sum / FRAME) > threshold) {
+      close(f);
+      from = f + 1;
+    }
+  }
+  close(frames);
+  return found;
+}
+
+/**
+ * Speech recognition places a word that follows a pause only roughly. The
+ * pause itself can be measured, so the word is moved to where the sound begins.
+ */
+export function onsets<T extends Span>(samples: Float32Array, words: T[]): T[] {
+  const quiet = silences(samples, 0.08);
+  const result = words.map(w => ({...w}));
+  result.forEach((word, i) => {
+    const previous = result[i - 1];
+    const pause = quiet.findLast(q =>
+      q.end > word.start - 0.25 && q.end < word.end - 0.03 && (!previous || q.start > previous.start + 0.05)
+      // Recognition may start a word before the pause; a brief hush later on is only a consonant.
+      && (q.start < word.start + 0.05 || (q.start < word.start + 0.2 && q.end - q.start > 0.12)));
+    if (!pause) return;
+    word.start = pause.end;
+    if (previous) previous.end = Math.min(previous.end, pause.start);
+  });
+  return result;
+}
+
+/**
+ * Shortens every silence inside a recording to `longest` seconds, by taking
+ * out its middle. Sound is never cut. Word times move with it.
+ */
+export function tightenGaps<T extends Span>(samples: Float32Array, words: T[], longest: number): {samples: Float32Array; words: T[]} {
+  const cuts = silences(samples, longest + 0.05).map(({start, end}) => ({start: start + longest / 2, end: end - longest / 2}));
+  if (!cuts.length) return {samples, words};
+  const edges = [0, ...cuts.flatMap(c => [c.start, c.end]), samples.length / RATE];
+  const parts: Float32Array[] = [];
+  for (let i = 0; i < edges.length; i += 2) parts.push(slice(samples, edges[i], edges[i + 1]));
+  const joined = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    joined.set(part, at);
+    at += part.length;
+  }
+  const move = (t: number) => t - cuts.reduce((n, c) => n + Math.max(0, Math.min(t, c.end) - c.start), 0);
+  return {samples: joined, words: words.map(w => ({...w, start: move(w.start), end: move(w.end)}))};
 }

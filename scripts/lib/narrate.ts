@@ -7,6 +7,7 @@ import {decode, limitPeaks, loudness, measureLevels, mixInto, peak, quietest, RA
 import {episodeDir, mixPath, trackPath} from './episodes';
 import {speakWithChatterbox, Take} from './chatterbox';
 import {speak, Speech, unload} from './kokoro';
+import {pronounce} from './pronounce';
 import {SYNTH} from './synth';
 
 /** Usual loudness for speech online, and headroom so that AAC cannot clip. */
@@ -82,13 +83,13 @@ export async function narrate(episode: Episode): Promise<Narration> {
     }
     await unload();
   }
-  spoken.forEach((passage, i) => {
+  for (const [i, passage] of spoken.entries()) {
     for (const line of splitPassage(passage, speeches[i])) {
       clips.set(line.key, line.samples);
-      lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round)};
+      lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round), sounds: await pronounce(passage.find(l => l.key === line.key)!.text)};
       if (!line.exact) approximate.push(line.key);
     }
-  });
+  }
   matchLevels([...clips.values()]);
 
   const track: AudioTrack = {scriptHash: scriptHash(episode), lines, envelope: []};

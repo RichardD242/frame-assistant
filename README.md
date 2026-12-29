@@ -57,6 +57,8 @@ The preview reloads when you save. Then:
 | `npm run still -- <id> 1.5 4` | Saves frames as PNG, the fastest way to check a picture |
 | `npm run render -- <id>` | Exports the MP4 and verifies it. `--workers 1` uses less memory |
 | `npm run verify -- <id>` | Checks size, frame rate, length and that every frame decodes |
+| `npm run sheet -- <id>` | Tiles frames of the rendered video into one picture. `--every 1` sets the seconds between them (default 2) |
+| `npm run audit -- <id>` | Looks through the rendered video for sliding feet, flicker, camera jumps, covered faces and more. It cannot judge taste |
 
 [docs/authoring.md](docs/authoring.md) covers the episode format and the
 animation API. It is written so that a coding agent can work from it.
@@ -193,11 +195,16 @@ export const ADA: CharacterLook = {
 
 ## Limitations
 
-- Characters face the viewer. There is no true side or back view, and walking
-  is a front-facing rig turned slightly.
-- Mouths open with loudness. They do not form individual sounds.
+- `Character`, the rig the finished episodes use, faces the viewer. Walking is
+  the same rig turned slightly, and its mouth opens with loudness.
+- `Actor`, a newer rig with front, three-quarter and side views, is a
+  [prototype](docs/authoring.md#actor-prototype). So far only the bob hair and
+  scarf are drawn, and there is no back view.
+- `Actor` lip sync is partly an estimate: the start of each word is measured,
+  but the mouth shapes inside it come from its pronunciation. Recordings without
+  word timings use loudness.
 - Generated narration is English only. Unusual names may need a phonetic `say`.
-- Narration and rendering have only been tested on Windows.
+- Everything has only been tested on Windows. macOS and Linux are untested.
 - Generating speech takes longer than the speech lasts on a small laptop.
 - Imported recordings are not transcribed, so you set those line times yourself.
 - The caption safe area is a cautious blend of published guidance. The apps move

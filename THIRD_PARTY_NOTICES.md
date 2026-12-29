@@ -12,7 +12,8 @@ into this repository. Each keeps its own license, found in its folder under
 | `vite`, `vitest`, `tsx` | Dev server, tests, scripts | MIT |
 | `typescript`, `puppeteer-core` | Type checking, driving the local browser | Apache-2.0 |
 | `kokoro-js` 1.2.1, with its voice files | Running the voice model | Apache-2.0 |
-| `@huggingface/transformers` 3.8.1, `phonemizer` 1.2.1 (via `kokoro-js`) | Model loading, pronunciation | Apache-2.0 |
+| `@huggingface/transformers` 3.8.1 (via `kokoro-js`) | Model loading | Apache-2.0 |
+| `phonemizer` 1.2.1 (direct, and via `kokoro-js`) | Pronunciation, for Kokoro and for mouth shapes | Apache-2.0; contains eSpeak NG, see below |
 | `onnxruntime-node` 1.21.0 (via `transformers`) | Running the model on the processor | MIT |
 | `sharp` 0.34.5 (via `transformers`; not used here) | Images | Apache-2.0; its Windows binary also contains LGPL-3.0-or-later parts |
 | `fluent-ffmpeg` (via the exporter) | FFmpeg wrapper | MIT |
@@ -22,7 +23,8 @@ The FFmpeg binaries run as separate programs. If you redistribute
 `node_modules`, or bundle the binaries in an installer, the GPL applies to them.
 
 `phonemizer` is labelled Apache-2.0, but it contains a compiled copy of
-[eSpeak NG](https://github.com/espeak-ng/espeak-ng), which is GPL-3.0-or-later.
+[eSpeak NG](https://github.com/espeak-ng/espeak-ng) and its language data. That
+project is GPL-3.0-or-later, which the files in `phonemizer` do not mention.
 The same caution applies if you redistribute it. It does not affect the videos
 you make.
 

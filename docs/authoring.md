@@ -11,9 +11,36 @@ only `defineEpisode` from `frame-assistant/episode`.
 4. `npm run still -- <id> <seconds...>` and look at the pictures. Check both ends
    of each scene and the middle of each transition.
 5. Fix any `warning:` lines, then `npm run render -- <id>`.
+6. Run `npm run sheet -- <id>` and `npm run audit -- <id>`, and look at what they show.
 
 Run `narrate` again after changing any spoken words. Until you do, the preview
 is silent and uses estimated times, and the editor shows a warning.
+
+### Checking a finished video
+
+Both commands read `output/<id>.mp4`, so render first, and again after a change.
+
+`npm run sheet -- <id>` tiles frames of the whole video into
+`output/sheets/<id>.jpg`, each marked with its time. It takes one frame every
+2 seconds; `--every 0.5` takes more (0.1 to 30).
+
+`npm run audit -- <id>` lists the time of anything suspicious:
+
+| Check | Reported when |
+| --- | --- |
+| `feet` | A planted foot slides |
+| `camera` | The camera jumps or zooms sharply in one frame |
+| `captions` | A caption covers part of a face |
+| `safe area` | A face stays outside the safe area for a second or more |
+| `flicker`, `pop` | Something flashes, appears or vanishes in one frame |
+| `static` | Nothing moves for 2.5 seconds or more |
+| `loudness` | The sound is far from the usual level, or peaks above -1 dBTP |
+
+The first four use a report saved by `render`. If a video was rendered before
+the audit existed, they are skipped and the command says so. The command ends
+with an error if it finds anything, but a finding may be intended: look at the
+frames before changing them. A clean audit does not mean the video is good. It
+cannot judge taste, so still look at the sheet.
 
 ## `episode.ts`
 
@@ -88,7 +115,8 @@ export const stages: Record<string, Stage> = {intro};
 | `world.layer(depth, ...nodes)` | Adds a parallax layer. Add back to front: 0 is the sky, 1 the subject, above 1 the foreground |
 | `world.moveTo({x, y, zoom}, seconds)` | Moves the camera. `world.frame({...})` jumps |
 | `overlay` | For titles, labels and diagrams that ignore the camera |
-| `voice` | Give it to whoever is talking |
+| `voice` | Loudness of the narration. Give it to whoever is talking |
+| `mouth` | Mouth shape for the sound being spoken. Give it to an `Actor`, along with `voice` |
 | `lines`, `duration` | The timed script and scene length |
 
 `all` runs actions together, `chain` one after another, and `yield* waitFor(1)`
@@ -119,6 +147,46 @@ without the star.
 
 Breathing, blinking and talking happen by themselves. Do not run two actions
 that move the same arm at once.
+
+### Actor (prototype)
+
+`Actor` is a newer rig that can turn. It is opt-in: `Character` stays, and the
+existing episodes use it. So far `Actor` only draws the `bob` hair (with its
+bun) and the `scarf`, so use it with `MIKA` or a look based on her. Other hair,
+accessories and `build` are ignored.
+
+```tsx
+const stroll: Stage = function* ({clock, world, voice, mouth, at}) {
+  const mika = new Actor({look: MIKA, clock, voice, mouth, x: -650, y: 305, scale: 1.45, facing: 'right'});
+  world.layer(1, <Hills y={280} />, mika.node);
+
+  yield* mika.walkTo(-110);
+  yield* chain(
+    at('every'), mika.turnTo('threeQuarterRight'),
+    at('once', -0.1), all(mika.turnTo('front'), mika.gesture('explain')),
+    at('green', -0.12), all(mika.accent(), mika.express('happy')),
+  );
+};
+```
+
+| Action | Notes |
+| --- | --- |
+| `turnTo(facing, seconds?)` | `front right left threeQuarterRight threeQuarterLeft`, or degrees from -90 to 90. There is no back view |
+| `walkTo(x, {length, beat}?)` | Turns side-on, then takes whole steps with each foot planted. `length` is the preferred step (104), `beat` the seconds per step (0.4) |
+| `gesture(name, seconds?, mirror?)` | `rest explain offer pointUp ponder` |
+| `look(x, y)` | Eyes, then head, from -1 to 1. `gaze` and `headTilt` move them separately |
+| `accent(strength?)` | A small lift of hands, head and brows on a spoken word |
+| `express(name)`, `react(expression, height)`, `speaks(0)` | As for `Character` |
+
+The other `Character` actions, such as `enter`, `pose` and `pointAt`, do not
+exist here. The full example is in `episodes/rig-test/`.
+
+**Lip sync.** The start of each word is measured from the recording. The mouth
+shapes inside a word are estimated from its pronunciation, not heard. If
+`narrate` says some word times are shared within a clause, those starts are
+estimates too. If any line in a scene has no word timings, as with your own
+recordings, the whole scene falls back to loudness. Narration made before this
+rig existed does too, until you run `narrate` again.
 
 ### Artwork
 

@@ -5,10 +5,12 @@ import {
 } from '@motion-canvas/core';
 import '@fontsource/baloo-2/latin-800.css';
 import {C, FONT} from '../art/theme';
+import {mouthAt, mouthFromLoudness, mouthKeys, MouthKey, MouthPose} from '../core/mouths';
 import {findCue, scriptHash, buildTimeline} from '../core/timeline';
 import {AudioTrack, Episode, FPS, TimedLine, Timeline} from '../core/types';
 import {EpisodeError, validateEpisode} from '../core/validate';
 import {rendererBridge} from './bridge';
+import {beginProbes} from './probe';
 import {Captions} from './captions';
 import {playTransition, transitionSeconds} from './transitions';
 import {World} from './world';
@@ -24,6 +26,8 @@ export interface StageContext {
   overlay: Node;
   /** Loudness of the narration, 0..1. Pass to a character to lip-sync it. */
   voice: () => number;
+  /** Mouth shape for the sound being spoken. Pass to an `Actor` to lip-sync it. */
+  mouth: () => MouthPose;
   lines: TimedLine[];
   /** Time of a beat from the episode file, or of a spoken word. */
   cue: (name: string) => number;
@@ -80,6 +84,7 @@ function describeScene(timeline: Timeline, index: number, input: EpisodeProject,
 
   const description = makeScene2D(function* (view) {
     view.fill(C.ink);
+    beginProbes(timed.spec.id);
     const clock = createSignal(0);
     const total = timed.duration + overlap + 1;
     // Registered first so every other task sees this frame's time.
@@ -101,12 +106,14 @@ function describeScene(timeline: Timeline, index: number, input: EpisodeProject,
       }
       return moved.get(name)!;
     };
+    const lips = lipKeys(timed.lines, track);
     const ctx: StageContext = {
       clock,
       duration: timed.duration,
       world: new World(worldRoot, clock),
       overlay,
       voice: () => voiceAt(timed.lines, track, timed.start, clock()),
+      mouth: () => (lips ? mouthAt(lips, clock()) : mouthFromLoudness(voiceAt(timed.lines, track, timed.start, clock()))),
       lines: timed.lines,
       cue,
       *at(when, offset = 0) {
@@ -136,6 +143,17 @@ function describeScene(timeline: Timeline, index: number, input: EpisodeProject,
   description.name = timed.spec.id;
   description.onReplaced = new ValueDispatcher(description);
   return description;
+}
+
+/** Mouth shapes for a scene, or null if a spoken line has no measured words. */
+function lipKeys(lines: TimedLine[], track: AudioTrack | null): MouthKey[] | null {
+  const keys: MouthKey[] = [];
+  for (const line of lines) {
+    const {words, sounds, duration} = track?.lines[line.key] ?? {};
+    if (!words || !sounds || !duration) return null;
+    keys.push(...mouthKeys(sounds, words, duration).map(k => ({...k, at: k.at + line.start})));
+  }
+  return keys;
 }
 
 /** Mouth movement: real loudness if there is audio, otherwise invented syllables. */

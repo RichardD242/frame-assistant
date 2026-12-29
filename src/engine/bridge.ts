@@ -1,11 +1,15 @@
 import {LogLevel, Plugin, Renderer, RendererResult, Vector2} from '@motion-canvas/core';
+import type {FrameProbe} from '../core/audit';
 import {FPS, FRAME, Timeline} from '../core/types';
+import {readProbes} from './probe';
 
 export interface RenderBridge {
   duration: number;
   /** Progress of the running render, in frames. */
   frame: number;
   messages: {level: string; text: string}[];
+  /** What the scenes reported about each rendered frame. */
+  probes: FrameProbe[];
   /** Renders frames [from, to) to `output/<name>.mp4`, without audio. */
   render(name: string, from: number, to: number): Promise<boolean>;
   /** Writes one PNG to `output/still/<episode>/`. */
@@ -48,11 +52,14 @@ export function rendererBridge(timeline: Timeline): Plugin {
         colorSpace: 'srgb' as const,
         background: null,
       };
+      let recording = false;
       const bridge: RenderBridge = {
         duration: timeline.duration,
         frame: 0,
         messages,
+        probes: [],
         async render(name, from, to) {
+          recording = true;
           let result = RendererResult.Error as RendererResult;
           const done = renderer.onFinished.subscribe(value => { result = value; });
           await renderer.render({
@@ -63,11 +70,16 @@ export function rendererBridge(timeline: Timeline): Plugin {
             exporter: {name: '@motion-canvas/ffmpeg', options: {fastStart: true, includeAudio: false}},
           } as unknown as Parameters<Renderer['render']>[0]);
           done();
+          recording = false;
           return result === RendererResult.Success;
         },
         still: frame => renderer.renderFrame({...settings, name: ''} as Parameters<Renderer['renderFrame']>[0], (frame - 0.5) / FPS),
       };
-      renderer.onFrameChanged.subscribe(frame => { bridge.frame = frame; });
+      renderer.onFrameChanged.subscribe(frame => {
+        bridge.frame = frame;
+        const scene = timeline.scenes.findLast(s => Math.round(s.start * FPS) <= frame);
+        if (recording && scene) bridge.probes.push(readProbes(scene.spec.id, frame));
+      });
       window.frameAssistant = bridge;
     },
   };

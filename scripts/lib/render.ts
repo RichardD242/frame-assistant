@@ -109,6 +109,13 @@ export async function render(episode: Episode, workers: number, onProgress: (don
       if (errors.length || results.includes(false)) throw new UserError(`Rendering failed:\n${[...new Set(errors)].join('\n') || 'the exporter reported an error'}`);
 
       await writeFile(list, parts.map(p => `file '${p.replaceAll('\\', '/').replaceAll("'", "'\\''")}'`).join('\n'));
+      // Kept next to the video for `npm run audit`.
+      // A worker first reports its starting frame before the scene has caught up, so the last report counts.
+      const reported = (await Promise.all(sessions.map(s => s.page.evaluate(() => window.frameAssistant!.probes)))).flat();
+      const probes = [...new Map(reported.map(p => [p.frame, p])).values()];
+      await mkdir(join(OUTPUT, 'audit'), {recursive: true});
+      await writeFile(join(OUTPUT, 'audit', `${episode.id}.json`), JSON.stringify({probes: probes.sort((a, b) => a.frame - b.frame)}));
+
       const audio = existsSync(mixPath(episode.id));
       await ffmpeg([
         '-y', '-f', 'concat', '-safe', '0', '-i', list,

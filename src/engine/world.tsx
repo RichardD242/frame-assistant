@@ -1,6 +1,7 @@
 import {Node, View2D} from '@motion-canvas/2d';
 import {all, createSignal, easeInOutCubic, ThreadGenerator, TimingFunction} from '@motion-canvas/core';
 import {layerTransform, Point, wobble} from '../core/math';
+import {report} from './probe';
 
 export interface CameraMove extends Partial<Point> {
   zoom?: number;
@@ -23,6 +24,7 @@ export class World {
   public constructor(parent: Node | View2D, private readonly clock: () => number) {
     this.root = (<Node />) as Node;
     parent.add(this.root);
+    report(() => ({camera: {x: this.x(), y: this.y(), zoom: this.zoom()}}));
   }
 
   public layer(depth: number, ...children: Node[]): Node {

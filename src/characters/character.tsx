@@ -6,6 +6,7 @@ import {
 import {ellipse, Flat, Ink} from '../art/draw';
 import {C, OUTLINE} from '../art/theme';
 import {blinkAt, clamp, footAt, lerp, Point, solveLimb, wobble} from '../core/math';
+import {report, screenBox} from '../engine/probe';
 import {ACCESSORIES} from './accessories';
 import type {CharacterLook} from './looks';
 import {EXPRESSIONS, ExpressionName, Face, HandShape, PoseName, Pose, POSES} from './poses';
@@ -283,6 +284,11 @@ export class Character {
       return [hip, joint, end].map(p => new Vector2(p.x, p.y));
     };
     const pointing = () => lerp(side * 0.5, this.heading(), this.walking());
+    report(() => {
+      const phase = this.stride() + (side === 1 ? 0.5 : 0);
+      const planted = this.hop() < 0.5 && (this.walking() === 0 || phase - Math.floor(phase) < 0.5);
+      return {feet: [{id: `${this.options.look.name} ${side < 0 ? 'left' : 'right'} foot`, x: this.x() + foot().x * this.scale, y: foot().y * this.scale, planted}]};
+    });
     return (
       <Node>
         <Line points={points} radius={26} stroke={C.ink} lineWidth={46 + OUTLINE * 2} lineCap={'round'} />
@@ -401,7 +407,7 @@ export class Character {
     const hatted = accessories.some(a => a !== 'headset' && ACCESSORIES[a].slot === 'hat');
     const slot = (name: 'face' | 'hat') =>
       accessories.filter(a => ACCESSORIES[a].slot === name).map(a => ACCESSORIES[a].draw(look, turn, () => 0));
-    return (
+    const head = (
       <Node {...this.headTransform()} scale={look.build?.head ?? 1}>
         {[-1, 1].map(side => (
           <Ink d={ellipse(0, 0, 17, 21)} x={() => side * 95 - turn() * 12} y={-90} fill={skinShade} w={6} />
@@ -433,6 +439,8 @@ export class Character {
         {slot('hat')}
       </Node>
     ) as Node;
+    report(() => ({heads: [{id: look.name, ...screenBox(head, {left: -92, top: -205, right: 92, bottom: 0})}]}));
+    return head;
   }
 
   private drawEye(side: 1 | -1): Node {

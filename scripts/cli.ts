@@ -9,6 +9,7 @@ import {setupChatterbox, speakWithChatterbox} from './lib/chatterbox';
 import {episodeDir, listEpisodes, loadEpisode, mixPath, OUTPUT, readTrack, ROOT, trackPath, UserError} from './lib/episodes';
 import {checkVoice, speak, unload, VOICES} from './lib/kokoro';
 import {narrate, normalise} from './lib/narrate';
+import {audit, contactSheet, videoPath} from './lib/inspect';
 import {defaultWorkers, render, stills} from './lib/render';
 
 const HELP = `Frame Assistant
@@ -23,11 +24,13 @@ const HELP = `Frame Assistant
   npm run still -- <id> <sec...>    save single frames as PNG
   npm run render -- <id>            export output/<id>.mp4  [--workers n]
   npm run verify -- <id>            inspect the exported file
+  npm run sheet -- <id>             one picture of the whole video  [--every seconds]
+  npm run audit -- <id>             look for sliding feet, flicker, pops, camera jumps and more
 `;
 
 const {values, positionals} = parseArgs({
   allowPositionals: true,
-  options: {workers: {type: 'string'}, voice: {type: 'string'}, help: {type: 'boolean'}},
+  options: {workers: {type: 'string'}, every: {type: 'string'}, voice: {type: 'string'}, help: {type: 'boolean'}},
 });
 const [command, id, ...rest] = positionals;
 
@@ -157,6 +160,22 @@ const commands: Record<string, () => Promise<void>> = {
 
   async verify() {
     await verify(await loadEpisode(id));
+  },
+
+  async sheet() {
+    const episode = await loadEpisode(id);
+    const every = Number(values.every ?? 2);
+    if (!(every >= 0.1 && every <= 30)) throw new UserError('--every must be between 0.1 and 30 seconds');
+    console.log(await contactSheet(videoPath(episode.id), join(OUTPUT, 'sheets', `${episode.id}.jpg`), every));
+  },
+
+  async audit() {
+    const {findings, notes} = await audit(await loadEpisode(id));
+    notes.forEach(note => console.log(`  ${note}`));
+    const time = (frame: number) => `${(frame / FPS).toFixed(2)}s`;
+    for (const f of findings) console.log(`  ${f.check.toUpperCase().padEnd(10)} ${time(f.frame)}${f.to ? `-${time(f.to)}` : ''}  ${f.text}`);
+    if (findings.length) throw new UserError(`${findings.length} thing(s) to look at. Some may be intended, so look at the frames before changing them.`);
+    console.log('  Nothing suspicious found. The audit cannot judge taste, so still look at the contact sheet.');
   },
 };
 

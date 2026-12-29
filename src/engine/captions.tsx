@@ -2,6 +2,7 @@ import {Node, Txt} from '@motion-canvas/2d';
 import {C, FONT} from '../art/theme';
 import {phraseVisible, wrapBalanced} from '../core/captions';
 import {pop, progress} from '../core/math';
+import {report, screenBox} from './probe';
 import {CaptionStyle, FRAME, SAFE, TimedPhrase, TimedScene} from '../core/types';
 
 /** Caption centre: just above the area covered by app controls. */
@@ -37,8 +38,13 @@ const Phrase = ({phrase, clock, style}: {phrase: TimedPhrase; clock: () => numbe
   const rows = wrapBalanced(widths, space, MAX_WIDTH);
   const lineHeight = size * 1.04;
   const enter = () => pop(progress(clock(), phrase.start - 0.05, phrase.start + 0.15));
+  const half = {
+    x: Math.max(...rows.map(row => row.reduce((n, i) => n + widths[i], 0) + space * (row.length - 1))) / 2,
+    y: (rows.length * lineHeight) / 2,
+  };
+  report(() => ({captions: phraseVisible(phrase, clock()) ? [screenBox(node, {left: -half.x, top: -half.y, right: half.x, bottom: half.y})] : []}));
 
-  return (
+  const node = (
     <Node
       opacity={() => (phraseVisible(phrase, clock()) ? 1 : 0)}
       scale={() => 0.86 + 0.14 * enter()}
@@ -73,4 +79,5 @@ const Phrase = ({phrase, clock, style}: {phrase: TimedPhrase; clock: () => numbe
       })}
     </Node>
   ) as Node;
+  return node;
 };

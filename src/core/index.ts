@@ -5,3 +5,7 @@ export * from './captions';
 export * from './timeline';
 export * from './validate';
 export * from './transcript';
+export * from './space';
+export * from './gait';
+export * from './mouths';
+export * from './audit';

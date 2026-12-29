@@ -110,6 +110,8 @@ export interface LineAudio {
   duration: number;
   /** Start of each spoken word in seconds, measured by the voice model. */
   words?: number[];
+  /** Pronunciation of each word in IPA, for mouth shapes. */
+  sounds?: string[];
 }
 
 export interface TimedWord {

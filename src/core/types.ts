@@ -19,7 +19,13 @@ export interface Episode {
 export type Narration =
   /** Captions only, silent apart from any `sounds`. */
   | {source: 'none'}
-  /** Spoken on this computer by Kokoro. `npm run voices` lists the voices. */
+  /**
+   * Spoken on this computer by Chatterbox Nano, in its built-in voice. Higher
+   * `temperature` (0.8) is livelier, lower is steadier; `topP` (0.95) limits
+   * unlikely sounds; another `seed` (1) gives another reading of the same words.
+   */
+  | {source: 'chatterbox'; temperature?: number; topP?: number; seed?: number; pause?: number}
+  /** The smaller Kokoro voices. `npm run voices -- kokoro` lists them. */
   | {source: 'kokoro'; voice?: string; speed?: number; pause?: number}
   /** One recording for the whole episode. Set `at` on each line to match it. */
   | {source: 'file'; file: string; offset?: number};
@@ -54,7 +60,7 @@ export interface LineSpec {
   say?: string;
   /** Silence before this line, in seconds, instead of the episode's usual pause. */
   pause?: number;
-  /** Speaking speed for this line only. It is then spoken on its own, for emphasis. */
+  /** Speaking speed for this line only (Kokoro). It is then spoken on its own, for emphasis. */
   speed?: number;
   /** Start, in scene seconds. Omit to follow the previous line. */
   at?: number;

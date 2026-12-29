@@ -5,7 +5,8 @@ import {
 } from '../../src/core';
 import {decode, limitPeaks, loudness, measureLevels, mixInto, peak, quietest, RATE, slice, speechLevel, toWav, trim} from './audio';
 import {episodeDir, mixPath, trackPath} from './episodes';
-import {speak, unload} from './kokoro';
+import {speakWithChatterbox, Take} from './chatterbox';
+import {speak, Speech, unload} from './kokoro';
 import {SYNTH} from './synth';
 
 /** Usual loudness for speech online, and headroom so that AAC cannot clip. */
@@ -15,6 +16,8 @@ const PEAK_DB = -1.8;
 const MAX_LIMITING = 5;
 /** Longer passages make Kokoro rush, so scenes beyond this are split between lines. */
 const MAX_PASSAGE = 380;
+/** Effects closer to the voice than this, in dB, are reported. */
+const EFFECT_HEADROOM = 12;
 
 interface Spoken {
   key: string;
@@ -28,6 +31,8 @@ export interface Narration {
   voiced: number;
   /** Lines whose word times are partly shared rather than individually measured. */
   approximate: string[];
+  /** Things worth checking by ear. */
+  notes: string[];
 }
 
 /**
@@ -43,6 +48,8 @@ export async function narrate(episode: Episode): Promise<Narration> {
   const lines: Record<string, LineAudio> = {};
   const clips = new Map<string, Float32Array>();
   const approximate: string[] = [];
+  const notes: string[] = [];
+  const spoken: Spoken[][] = [];
 
   for (const scene of episode.scenes) {
     const passages: Spoken[][] = [[]];
@@ -53,7 +60,7 @@ export async function narrate(episode: Episode): Promise<Narration> {
         clips.set(key, clip);
         lines[key] = {duration: round(clip.length / RATE)};
         passages.push([]);
-      } else if (narration.source === 'kokoro') {
+      } else if (narration.source === 'kokoro' || narration.source === 'chatterbox') {
         const text = (line.say ?? plainText(line.text)).trim();
         const length = passages.at(-1)!.reduce((n, l) => n + l.text.length + 1, 0);
         const own = line.speed !== undefined || passages.at(-1)!.some(l => l.speed !== undefined);
@@ -61,16 +68,27 @@ export async function narrate(episode: Episode): Promise<Narration> {
         passages.at(-1)!.push({key, text, speed: line.speed});
       }
     }
-    if (narration.source !== 'kokoro') continue;
-    for (const passage of passages.filter(p => p.length)) {
-      for (const line of await speakPassage(passage, narration.voice ?? DEFAULT_VOICE, passage[0].speed ?? narration.speed ?? 1, cache)) {
-        clips.set(line.key, line.samples);
-        lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round)};
-        if (!line.exact) approximate.push(line.key);
-      }
-    }
+    spoken.push(...passages.filter(p => p.length));
   }
-  await unload();
+  const speeches: Speech[] = [];
+  if (narration.source === 'chatterbox') {
+    const {temperature = 0.8, topP = 0.95, seed = 1} = narration;
+    const takes = await speakWithChatterbox(spoken.map(p => ({text: textOf(p), temperature, topP, seed})), cache);
+    speeches.push(...takes);
+    notes.push(...describe(takes));
+  } else if (narration.source === 'kokoro') {
+    for (const passage of spoken) {
+      speeches.push(await speak(textOf(passage), narration.voice ?? DEFAULT_VOICE, passage[0].speed ?? narration.speed ?? 1, cache));
+    }
+    await unload();
+  }
+  spoken.forEach((passage, i) => {
+    for (const line of splitPassage(passage, speeches[i])) {
+      clips.set(line.key, line.samples);
+      lines[line.key] = {duration: round(line.samples.length / RATE), words: line.words.map(round)};
+      if (!line.exact) approximate.push(line.key);
+    }
+  });
   matchLevels([...clips.values()]);
 
   const track: AudioTrack = {scriptHash: scriptHash(episode), lines, envelope: []};
@@ -96,6 +114,8 @@ export async function narrate(episode: Episode): Promise<Narration> {
     const at = typeof sound.at === 'number' ? sound.at : findCue(scene, sound.at);
     const clip = sound.file.startsWith('synth:') ? SYNTH[sound.file.slice(6) as SynthSound]() : await decode(join(dir, sound.file));
     mixInto(effects, clip, scene.start + at, sound.gain ?? 1);
+    const below = 20 * Math.log10(speechLevel(voice) / (speechLevel(clip) * (sound.gain ?? 1)));
+    if (peak(voice) > 0 && below < EFFECT_HEADROOM) notes.push(`${sound.file} in ${sound.scene} is ${below.toFixed(0)}dB below the voice; ${EFFECT_HEADROOM}dB or more keeps it in the background`);
   }
   // Effects that land together are tamed on their own first, so a loud hit
   // neither quietens the whole video nor buries the voice speaking over it.
@@ -107,15 +127,25 @@ export async function narrate(episode: Episode): Promise<Narration> {
 
   await writeFile(mixPath(episode.id), toWav(mix));
   await writeFile(trackPath(episode.id), `${JSON.stringify(track)}\n`);
-  return {duration: timeline.duration, voiced: clips.size, approximate};
+  return {duration: timeline.duration, voiced: clips.size, approximate, notes};
+}
+
+const textOf = (passage: Spoken[]) => passage.map(l => l.text).join(' ');
+
+/** What the listening check found, for someone to judge by ear. */
+function describe(takes: Take[]): string[] {
+  const marked = takes.filter(t => t.made.watermark > 0.5).length;
+  return [
+    `Spoken by ${takes[0]?.made.engine}; its watermark was found in ${marked} of ${takes.length} passages`,
+    ...takes.flatMap(t => t.check.different.map(d => `"${d.said}" was heard as "${d.heard}"`)),
+  ];
 }
 
 /**
- * Speaks consecutive lines as one paragraph, so the intonation carries across
- * them, then separates the lines at the quietest moment between them.
+ * Consecutive lines are spoken as one paragraph, so the intonation carries
+ * across them. This separates them at the quietest moment in between.
  */
-export async function speakPassage(passage: Spoken[], voice: string, speed: number, cache: string) {
-  const speech = await speak(passage.map(l => l.text).join(' '), voice, speed, cache);
+function splitPassage(passage: Spoken[], speech: Speech) {
   let first = 0;
   let from = 0;
   return passage.map((line, i) => {

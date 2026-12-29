@@ -1,0 +1,8 @@
+# Chatterbox Nano needs a version newer than the one on PyPI, so the official
+# repositories are pinned to exact commits.
+chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox@cc812d31d4a9b05452a1b906b086f5417a4cbd4a
+resemble-perth @ git+https://github.com/resemble-ai/Perth@ff1c8ac55a976971245cdd53c18d6131ca00d993
+# The watermarker still imports pkg_resources, which later versions removed.
+setuptools<81
+# Listens back to the speech, to time every word and check what was said.
+faster-whisper==1.2.1

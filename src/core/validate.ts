@@ -1,4 +1,4 @@
-import {DEFAULT_VOICE, Episode, TransitionType} from './types';
+import {Episode, TransitionType} from './types';
 
 export const TRANSITIONS: TransitionType[] = ['cut', 'fade', 'slideUp', 'slideLeft', 'iris', 'clouds'];
 export const SYNTH_SOUNDS = ['pop', 'whoosh', 'sparkle', 'wind', 'jet', 'whistle', 'whistleFar', 'crickets', 'boom', 'rattle', 'heartbeat', 'knock', 'rumble',
@@ -45,13 +45,21 @@ export function validateEpisode(input: unknown): Episode {
   const narration = input.narration;
   if (narration !== undefined) {
     if (isObject(narration) && narration.source === 'tts') {
-      problems.push(`narration.source "tts" (the Windows voice) was replaced: use {source: 'kokoro', voice: '${DEFAULT_VOICE}'}`);
-    } else if (!isObject(narration) || !['none', 'kokoro', 'file'].includes(narration.source)) {
-      problems.push('narration.source must be "none", "kokoro" or "file"');
+      problems.push(`narration.source "tts" (the Windows voice) was replaced: use {source: 'chatterbox'}`);
+    } else if (!isObject(narration) || !['none', 'chatterbox', 'kokoro', 'file'].includes(narration.source)) {
+      problems.push('narration.source must be "none", "chatterbox", "kokoro" or "file"');
     } else {
       if (narration.source === 'file') {
         audioFile(narration.file, 'narration.file');
         number(narration.offset, 'narration.offset', -600, 600);
+      }
+      if (narration.source === 'chatterbox') {
+        known(narration, 'narration', ['source', 'temperature', 'topP', 'seed', 'pause']);
+        // Below this it can get stuck and trail off; above it, words go wrong.
+        number(narration.temperature, 'narration.temperature', 0.6, 1.2);
+        number(narration.topP, 'narration.topP', 0.95, 1);
+        number(narration.seed, 'narration.seed', 0, 1e6);
+        number(narration.pause, 'narration.pause', 0.05, 3);
       }
       if (narration.source === 'kokoro') {
         if (narration.voice !== undefined) text(narration.voice, 'narration.voice');
@@ -105,6 +113,7 @@ export function validateEpisode(input: unknown): Episode {
         if (typeof line.text === 'string' && (line.text.split('*').length - 1) % 2) problems.push(`${path}.text has an unmatched * highlight`);
         number(line.pause, `${path}.pause`, 0, 10);
         number(line.speed, `${path}.speed`, 0.7, 1.3);
+        if (line.speed !== undefined && isObject(narration) && narration.source === 'chatterbox') problems.push(`${path}.speed only works with Kokoro; Chatterbox takes its pace from the wording`);
         number(line.at, `${path}.at`, 0, 120);
         number(line.duration, `${path}.duration`, 0.1, 60);
         if (line.audio !== undefined) audioFile(line.audio, `${path}.audio`);

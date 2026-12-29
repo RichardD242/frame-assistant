@@ -35,7 +35,7 @@ export function scriptHash(episode: Episode): string {
 /** Turns an episode into absolute times. Pure: same input, same timeline. */
 export function buildTimeline(episode: Episode, track?: AudioTrack | null): Timeline {
   const maxChars = episode.captions?.maxChars ?? DEFAULT_MAX_CHARS;
-  const pause = (episode.narration?.source === 'kokoro' && episode.narration.pause) || LINE_GAP;
+  const pause = ((episode.narration?.source === 'kokoro' || episode.narration?.source === 'chatterbox') && episode.narration.pause) || LINE_GAP;
   const problems: string[] = [];
   const scenes: TimedScene[] = [];
   let clock = 0;

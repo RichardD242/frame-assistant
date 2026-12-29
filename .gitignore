@@ -7,5 +7,7 @@ output/
 episodes/*/audio/cache/
 episodes/*/audio/mix.wav
 
-# Voice model, downloaded once by `npm run voice:setup`
+# Voice models and their private Python, installed once by `npm run voice:setup`
 models/
+.voice-env/
+__pycache__/

@@ -3,11 +3,11 @@ import {existsSync} from 'node:fs';
 import {cp, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {buildTimeline, DEFAULT_VOICE, Episode, EpisodeError, FPS, FRAME, scriptHash} from '../src/core';
+import {buildTimeline, Episode, EpisodeError, FPS, FRAME, scriptHash} from '../src/core';
 import {ffmpeg, ffprobe, measureLevels, toWav, trim} from './lib/audio';
+import {setupChatterbox, speakWithChatterbox} from './lib/chatterbox';
 import {episodeDir, listEpisodes, loadEpisode, mixPath, OUTPUT, readTrack, ROOT, trackPath, UserError} from './lib/episodes';
 import {checkVoice, speak, unload, VOICES} from './lib/kokoro';
-import {ensureModel} from './lib/model';
 import {narrate, normalise} from './lib/narrate';
 import {defaultWorkers, render, stills} from './lib/render';
 
@@ -16,9 +16,10 @@ const HELP = `Frame Assistant
   npm run new -- <id> ["Title"]     create an episode from the template
   npm run dev [-- <id>]             open the Motion Canvas editor
   npm run check [-- <id>]           validate and print the timeline
-  npm run narrate -- <id>           build the voice and sound mix  [--voice id]
-  npm run voices [-- <voice...>]    list the voices and save previews to compare
-  npm run voice:setup               download the voice model (once, 326 MB)
+  npm run narrate -- <id>           speak the script, check it, and mix the sound
+  npm run voices                    save three readings of the narrator to compare
+  npm run voices -- kokoro          list the older Kokoro voices; name some to preview them
+  npm run voice:setup               install the narrator (once, about 5 GB on disk)
   npm run still -- <id> <sec...>    save single frames as PNG
   npm run render -- <id>            export output/<id>.mp4  [--workers n]
   npm run verify -- <id>            inspect the exported file
@@ -30,11 +31,15 @@ const {values, positionals} = parseArgs({
 });
 const [command, id, ...rest] = positionals;
 
-/** Three contrasting narrators, to start comparing from. */
-const PREVIEW_VOICES = [DEFAULT_VOICE, 'bm_george', 'am_michael'];
+/** Readings of the built-in narrator, from steady to spirited. */
+const DELIVERIES = {
+  relaxed: {temperature: 0.7, topP: 0.95, seed: 1},
+  lively: {temperature: 0.8, topP: 0.95, seed: 1},
+  spirited: {temperature: 1, topP: 0.98, seed: 1},
+};
 /** Low enough for every voice to reach, since the louder of two always seems better. */
 const PREVIEW_LUFS = -20;
-const PREVIEW_TEXT = 'Why do airplanes leave white trails? It looks like smoke, but it isn’t. Up here, the air can be colder than minus forty degrees. So the water in the exhaust freezes, and becomes a cloud of ice.';
+const PREVIEW_TEXT = 'Why do airplanes leave white trails? It looks like smoke, right? Nope. It’s something much cooler. Literally. Up here, the air can drop below minus forty degrees. That’s way colder than your freezer!';
 
 /** Changes the voice in episode.ts, so the script stays the one place that decides. */
 async function setVoice(name: string, voice: string): Promise<void> {
@@ -80,25 +85,34 @@ const commands: Record<string, () => Promise<void>> = {
   },
 
   async 'voice:setup'() {
-    await ensureModel();
-    console.log('The voice model is installed.');
+    await setupChatterbox();
+    console.log('The narrator is installed. Narration now works offline.');
   },
 
   async voices() {
+    if (id === 'kokoro') {
+      console.log(VOICES.map(v => `  ${v.id.padEnd(12)} ${v.accent.padEnd(9)} ${v.gender.padEnd(7)} grade ${v.grade}`).join('\n'));
+      return;
+    }
     const chosen = [id, ...rest].filter(Boolean);
     chosen.forEach(checkVoice);
-    console.log(VOICES.map(v => `  ${v.id.padEnd(12)} ${v.accent.padEnd(9)} ${v.gender.padEnd(7)} grade ${v.grade}`).join('\n'));
     const directory = join(OUTPUT, 'voices');
-    await mkdir(directory, {recursive: true});
-    console.log('\nPreviews:');
-    for (const voice of chosen.length ? chosen : PREVIEW_VOICES) {
-      const {samples} = trim((await speak(PREVIEW_TEXT, voice, 1, join(directory, 'cache'))).samples);
-      await normalise(samples, join(directory, 'cache', 'voice.wav'), PREVIEW_LUFS);
-      const file = join(directory, `${voice}.wav`);
+    const cache = join(directory, 'cache');
+    await mkdir(cache, {recursive: true});
+    const save = async (name: string, speech: Float32Array) => {
+      const {samples} = trim(speech);
+      await normalise(samples, join(cache, 'voice.wav'), PREVIEW_LUFS);
+      const file = join(directory, `${name}.wav`);
       await writeFile(file, toWav(samples));
-      console.log(`  ${file}`);
-    }
+      return file;
+    };
+    for (const voice of chosen) console.log(`  ${await save(voice, (await speak(PREVIEW_TEXT, voice, 1, cache)).samples)}`);
     await unload();
+    if (chosen.length) return;
+    const takes = await speakWithChatterbox(Object.values(DELIVERIES).map(d => ({...d, text: PREVIEW_TEXT})), cache);
+    for (const [i, [name, d]] of Object.entries(DELIVERIES).entries()) {
+      console.log(`\n  ${await save(`chatterbox-${name}`, takes[i].samples)}\n    narration: {source: 'chatterbox', temperature: ${d.temperature}, topP: ${d.topP}, seed: ${d.seed}}`);
+    }
   },
 
   async narrate() {
@@ -107,9 +121,10 @@ const commands: Record<string, () => Promise<void>> = {
       await setVoice(id, values.voice);
     }
     const episode = await loadEpisode(id);
-    const {duration, voiced, approximate} = await narrate(episode);
+    const {duration, voiced, approximate, notes} = await narrate(episode);
     console.log(`Mixed ${duration.toFixed(2)}s of audio (${voiced} voiced lines) into ${mixPath(episode.id)}`);
     if (approximate.length) console.log(`Some word times are shared within a clause: ${approximate.join(', ')}`);
+    notes.forEach(note => console.log(`  ${note}`));
     printTimeline(episode);
   },
 
@@ -127,7 +142,7 @@ const commands: Record<string, () => Promise<void>> = {
     const wantsAudio = (episode.narration ?? {source: 'none'}).source !== 'none' || Boolean(episode.sounds?.length) || episode.scenes.some(s => s.lines?.some(l => l.audio));
     if (wantsAudio) {
       console.log('Building the audio mix...');
-      await narrate(episode);
+      (await narrate(episode)).notes.forEach(note => console.log(`  ${note}`));
     }
     const workers = workerCount();
     const started = Date.now();
